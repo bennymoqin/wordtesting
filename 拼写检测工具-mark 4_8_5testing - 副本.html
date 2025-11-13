@@ -1,0 +1,4009 @@
+<!DOCTYPE html>
+<!--
+    拼写检测工具
+    版权所有 © 惠州市中建麦绍棠学校 邱晓彬老师
+    Copyright © Huizhou Zhongjian Maishao Tang School, Teacher Qiu Xiaobin
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>拼写检测工具</title>
+    <style>
+        :root {
+            --bg: #0b1321;
+            --panel: #111a2f;
+            --text: #eaf1ff;
+            --chip: #1a2440;
+            --acc: #79a8ff;
+            --ok: #7bd389;
+            --warn: #ffb870;
+            --bad: #ff6b6b;
+        }
+        
+        /* 成就通知样式 */
+        .notification-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            max-width: 400px;
+        }
+        
+        .achievement-notification {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 2px solid #79a8ff;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            color: white;
+            position: relative;
+            overflow: hidden;
+            animation: slideIn 0.5s ease-out forwards;
+        }
+        
+        .achievement-notification::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, rgba(255,255,255,0.1) 0%, transparent 100%);
+            pointer-events: none;
+        }
+        
+        .notification-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        .notification-icon {
+            font-size: 24px;
+            margin-right: 8px;
+        }
+        
+        .notification-content {
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        
+        .achievement-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+        }
+        
+        .achievement-item-icon {
+            font-size: 20px;
+            margin-right: 8px;
+        }
+        
+        .achievement-item-text {
+            flex: 1;
+        }
+        
+        .achievement-item-name {
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+        
+        .achievement-item-desc {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        
+        .notification-close {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+        
+        .notification-close:hover {
+            opacity: 1;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+
+        @keyframes pulseFX { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+        .pulse-ok { animation: pulseFX .25s ease; }
+        .pulse-bad { animation: pulseFX .25s ease; }
+
+        /* 华丽姓名装饰动画 */
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 10px rgba(121,168,255,.35), inset 0 0 0 rgba(121,168,255,0); }
+            50% { box-shadow: 0 0 18px rgba(121,168,255,.75), inset 0 0 6px rgba(121,168,255,.45); }
+            100% { box-shadow: 0 0 10px rgba(121,168,255,.35), inset 0 0 0 rgba(121,168,255,0); }
+        }
+        @keyframes shimmer {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+        /* 强化版动画：更强发光与更快扫光 */
+        @keyframes pulseGlowStrong {
+            0% { box-shadow: 0 0 12px rgba(121,168,255,.50), inset 0 0 0 rgba(121,168,255,0); }
+            50% { box-shadow: 0 0 26px rgba(121,168,255,.95), inset 0 0 10px rgba(121,168,255,.60); }
+            100% { box-shadow: 0 0 12px rgba(121,168,255,.50), inset 0 0 0 rgba(121,168,255,0); }
+        }
+        @keyframes shimmerFast {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 220% 50%; }
+        }
+
+        /* 华丽姓名边框样式（基础/金色/霓虹/星河） */
+        .frame-basic {
+            padding: 2px 10px;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            background: linear-gradient(#121a2c,#121a2c) padding-box,
+                        linear-gradient(90deg,#5a9eff,#79a8ff,#b7d5ff,#79a8ff) border-box;
+            background-size: 220% 100%;
+            animation: shimmerFast 3s linear infinite, pulseGlowStrong 2.2s ease-in-out infinite;
+            text-shadow: 0 0 12px rgba(121,168,255,.95), 0 0 6px rgba(121,168,255,.60);
+            filter: drop-shadow(0 0 8px rgba(121,168,255,.45));
+            will-change: box-shadow, background-position, text-shadow;
+        }
+        .frame-gold {
+            padding: 2px 8px; border:2px solid transparent; border-radius:10px;
+            background: linear-gradient(#121a2c,#121a2c) padding-box,
+                        linear-gradient(90deg,#ffd95e,#ffca3a,#ffb703,#ffd95e) border-box;
+            background-size: 200% 100%;
+            animation: shimmer 5s linear infinite, pulseGlow 2.8s ease-in-out infinite;
+            text-shadow: 0 0 6px rgba(255,215,94,.8);
+        }
+        .frame-neon {
+            padding: 2px 8px; border:2px solid transparent; border-radius:10px;
+            background: linear-gradient(#121a2c,#121a2c) padding-box,
+                        linear-gradient(90deg,#00e5ff,#7cffc7,#00e5ff) border-box;
+            background-size: 200% 100%;
+            animation: shimmer 4.5s linear infinite, pulseGlow 2.5s ease-in-out infinite;
+            text-shadow: 0 0 8px rgba(0,229,255,.9);
+        }
+        .frame-galaxy {
+            padding: 2px 8px; border:2px solid transparent; border-radius:10px;
+            background: linear-gradient(#121a2c,#121a2c) padding-box,
+                        linear-gradient(90deg,#7b2cbf,#5a9eff,#b5179e,#7b2cbf) border-box;
+            background-size: 200% 100%;
+            animation: shimmer 6.5s linear infinite, pulseGlow 3.2s ease-in-out infinite;
+            text-shadow: 0 0 6px rgba(181,23,158,.8);
+        }
+        
+        .notification-slide-out {
+            animation: slideOut 0.3s ease-in forwards;
+        }
+        
+        /* 等级提升特殊样式 */
+        .level-up-notification {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-color: #f5576c;
+        }
+        
+        /* 任务完成通知样式 */
+        .mission-notification {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border-color: #00f2fe;
+        }
+        
+        /* 经验值获得通知样式 */
+        .exp-notification {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            border-color: #38f9d7;
+            font-size: 12px;
+            padding: 8px 12px;
+            min-height: auto;
+        }
+        
+        .exp-notification .notification-header {
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: linear-gradient(180deg, #0b1321, #0a1020);
+            color: var(--text);
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, PingFang SC, Noto Sans SC, Helvetica, Arial;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: rgba(11, 19, 33, .7);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        main {
+            display: grid;
+            grid-template-columns: 320px 1fr 280px;
+            gap: 12px;
+            padding: 12px;
+            padding-bottom: 200px;
+        }
+        aside {
+            background: var(--panel);
+            border: 1px solid #1e2a48;
+            border-radius: 12px;
+            padding: 12px;
+        }
+        section {
+            background: var(--panel);
+            border: 1px solid #1e2a48;
+            border-radius: 12px;
+            padding: 12px;
+        }
+        h3 { margin: 0 0 8px; }
+        button {
+            background: linear-gradient(135deg, #2a3b6e, #24407e);
+            color: #fff;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        button.ghost {
+            background: transparent;
+            border: 1px solid #2b3a63;
+            color: #cfe2ff;
+        }
+        button.ok { background: linear-gradient(135deg, #1c6d46, #158056); }
+        button.bad { background: linear-gradient(135deg, #c53030, #e53e3e); }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        .big {
+            font-size: 96px;
+            font-weight: 900;
+            letter-spacing: .08em;
+            text-align: center;
+            margin: 20px 0;
+            line-height: 1.1;
+        }
+        .hint {
+            color: #9fb0d0;
+            font-size: 12px;
+        }
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .tab {
+            background: #1a2440;
+            border: 1px solid #2b3a63;
+            padding: 6px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .tab.active { outline: 2px solid var(--acc); }
+        .row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .input {
+            background: #121a2c;
+            border: 1px solid #2b3a63;
+            color: #eaf1ff;
+            padding: 8px 10px;
+            border-radius: 10px;
+            width: 100%;
+            font-size: 18px;
+        }
+        .score {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .card {
+            background: #121a2c;
+            border: 1px solid #2b3a63;
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
+        .oktxt { color: var(--ok); }
+        .badtxt { color: var(--bad); }
+        .timer {
+            font-size: 48px;
+            font-weight: 900;
+            text-align: center;
+            color: var(--warn);
+            margin: 10px 0;
+        }
+        .student-name {
+            font-size: 24px;
+            font-weight: 700;
+            text-align: center;
+            color: var(--acc);
+            margin: 10px 0;
+        }
+        .leaderboard {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .rank-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 8px;
+            margin: 2px 0;
+            background: #1a2440;
+            border-radius: 8px;
+        }
+        .rank-num {
+            font-weight: 700;
+            color: var(--warn);
+            min-width: 20px;
+        }
+        .rank-name {
+            flex: 1;
+            margin: 0 8px;
+        }
+        .rank-score {
+            font-weight: 700;
+            color: var(--ok);
+        }
+        @media (max-width: 1200px) {
+            main { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 800px) {
+            main { grid-template-columns: 1fr; }
+            .main-controls button { padding: 18px 28px; font-size: 22px; min-width: 60%; }
+            .control-settings label input { padding: 10px; font-size: 18px; }
+            .row { gap: 10px; }
+            .input { font-size: 18px; padding: 10px 12px; }
+            .leaderboard-panel .card { padding: 10px; }
+            .tabs { gap: 8px; }
+        }
+        .achievement-section { margin-bottom: 16px; }
+        .badge-item, .title-item, .level-item {
+            background: #1a2440;
+            border: 1px solid #2b3a63;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        .badge-item.earned, .title-item.earned {
+            background: linear-gradient(135deg, #2a3b6e, #24407e);
+            border-color: var(--acc);
+        }
+        .badge-item:hover, .title-item:hover, .level-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .badge-icon, .title-icon, .level-icon {
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+        .badge-name, .title-name, .level-name {
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+        .badge-desc, .title-desc, .level-desc {
+            font-size: 12px;
+            color: #9fb0d0;
+            line-height: 1.3;
+        }
+        .level-display {
+            background: #1a2440;
+            border: 1px solid #2b3a63;
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+        .level-current {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+        .level-progress {
+            background: #121a2c;
+            border-radius: 8px;
+            height: 8px;
+            margin: 8px 0;
+            overflow: hidden;
+        }
+        .level-progress-bar {
+            background: linear-gradient(90deg, var(--acc), #5a9eff);
+            height: 100%;
+            transition: width 0.3s;
+        }
+        .achievement-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--panel);
+            border: 2px solid var(--acc);
+            border-radius: 12px;
+            padding: 16px;
+            max-width: 300px;
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 成就通知容器 -->
+    <div id="achievementNotificationContainer" class="notification-container"></div>
+    
+    <header>
+        <div>
+            <div>拼写检测工具 · 竞赛模式</div>
+            <div style="font-size: 10px; color: #9fb0d0; margin-top: 2px;">© 惠州市中建麦绍棠学校 邱晓彬老师</div>
+        </div>
+        <div class="row">
+            <label class="ghost" style="padding:6px 10px;border-radius:10px;border:1px solid #2b3a63;cursor:pointer">
+                上传词库
+                <input id="file" type="file" accept=".xlsx,.xls" style="display:none">
+            </label>
+            <label class="ghost" style="padding:6px 10px;border-radius:10px;border:1px solid #2b3a63;cursor:pointer">
+                导入学生
+                <input id="studentFile" type="file" accept=".xlsx,.xls" style="display:none">
+            </label>
+            <span id="loadInfo" class="hint">未加载</span>
+        </div>
+    </header>
+
+    <main>
+        <aside>
+            <h3>教师管理</h3>
+            <div class="hint">支持Excel两列：A=英文单词，B=中文释义</div>
+            <div class="card">
+                <div>词库条目：<b id="count">0</b></div>
+                <div class="row" style="margin-top:6px">
+                    <button class="ghost" id="saveLib">保存词库</button>
+                    <button class="ghost" id="clearLib">清空词库</button>
+                </div>
+            </div>
+            <div class="card" style="margin-top:8px">
+                <div>学生管理</div>
+                <div class="hint">学生总数：<b id="studentCount">0</b></div>
+                <div class="row" style="margin-top:6px">
+                    <button class="ghost" id="saveStudents">保存学生</button>
+                    <button class="ghost" id="clearStudents">清空学生</button>
+                </div>
+                <div class="row" style="margin-top:6px">
+                    <button class="ghost" id="viewPickStatus">查询抽取状态</button>
+                </div>
+                <div id="pickStatusPanel" class="card" style="margin-top:6px; display:none">
+                    <div class="hint">点击上方按钮后显示。按权重降序。</div>
+                    <div id="pickStatusList"></div>
+                </div>
+            </div>
+            <div class="card" style="margin-top:8px">
+                <div>统计</div>
+                <div class="score">
+                    <span>出题：<b id="qTotal">0</b></span>
+                    <span>正确：<b id="qRight" class="oktxt">0</b></span>
+                    <span>正确率：<b id="qAcc">0%</b></span>
+                </div>
+                <button class="ghost" id="resetStat" style="margin-top:6px">清零统计</button>
+            </div>
+            
+            <!-- 听写成绩管理模块 -->
+            <div class="card" style="margin-top:8px">
+                <div>听写成绩管理</div>
+                <div class="hint">支持Excel/CSV文件，必须包含"姓名"和"成绩"两列</div>
+                <div class="row" style="margin-top:6px">
+                    <label class="ghost" style="padding:6px 10px;border-radius:10px;border:1px solid #2b3a63;cursor:pointer;font-size:12px">
+                        上传成绩文件
+                        <input id="dictationFile" type="file" accept=".xlsx,.xls,.csv" style="display:none">
+                    </label>
+                    <button class="ghost" id="configScoreRules" style="font-size:12px">配置加分规则</button>
+                </div>
+                <div id="dictationStatus" class="hint" style="margin-top:4px">未上传文件</div>
+                <div id="dictationProgress" style="display:none;margin-top:6px">
+                    <div style="background:#121a2c;border-radius:4px;height:6px;overflow:hidden">
+                        <div id="dictationProgressBar" style="background:var(--acc);height:100%;width:0%;transition:width 0.3s"></div>
+                    </div>
+                    <div id="dictationProgressText" class="hint" style="margin-top:2px">处理中...</div>
+                </div>
+                <div class="row" style="margin-top:6px;display:none" id="dictationActions">
+                    <button class="ghost" id="previewResults" style="font-size:12px">预览结果</button>
+                    <button class="ghost" id="confirmImport" style="font-size:12px">确认导入</button>
+                    <button class="ghost" id="undoImport" style="font-size:12px">撤销导入</button>
+                </div>
+            </div>
+
+            <!-- 积分中心 -->
+            <div class="card" style="margin-top:8px">
+                <div>积分中心</div>
+                <div class="score" style="margin-top:6px">
+                    <span>当前学生：<b id="pointsStudent" class="oktxt">—</b></span>
+                    <span>积分余额：<b id="pointsBalance" class="oktxt">0</b></span>
+                </div>
+                <div class="row" style="margin-top:6px">
+                    <select id="pointsStudentSelect" class="input" style="width:100%">
+                        <option value="">选择学生（用于积分消费）</option>
+                    </select>
+                </div>
+                <div class="row" style="margin-top:6px">
+                    <button class="ghost" id="openRewards" style="font-size:12px">打开奖励中心</button>
+                    <button class="ghost" id="openAdminConfig" style="font-size:12px">管理员配置</button>
+                </div>
+                <div class="row" style="margin-top:6px">
+                    <button class="ghost" id="exportTransactions" style="font-size:12px">导出交易记录</button>
+                </div>
+                <div id="transactionsPanel" class="card" style="margin-top:6px;max-height:180px;overflow:auto">
+                    <div class="hint">最近交易（最多显示20条）</div>
+                    <div id="transactionsList"></div>
+                </div>
+            </div>
+
+            <!-- 小游戏 -->
+            <div class="card" style="margin-top:8px">
+                <div>小游戏（需消耗积分）</div>
+                <div class="hint">学习相关小游戏，提升拼写与释义能力</div>
+                <div class="row" style="margin-top:6px">
+                    <button class="ghost" id="playGameLightning" style="font-size:12px">拼写闪电战（30分）</button>
+                    <button class="ghost" id="playGameMatch" style="font-size:12px">释义连连看（50分）</button>
+                </div>
+                <div class="hint" id="gamesDailyInfo" style="margin-top:4px">今日剩余次数：—</div>
+            </div>
+        </aside>
+
+        <section>
+            <div class="tabs">
+                <div class="tab active" data-tab="lvl1">第一级：提示首字母</div>
+                <div class="tab" data-tab="lvl2">第二级：中文释义拼写</div>
+                <div class="tab" data-tab="lvl3">第三级：听力拼写</div>
+            </div>
+            <div id="lvl1" class="panel">
+                <div class="row">
+                    <button id="start1" class="ok">开始一级</button>
+                    <label class="hint">提示字母数：
+                        <input id="hintN" type="number" min="2" max="3" value="2" class="input" style="width:80px">
+                    </label>
+                </div>
+                <div class="big" id="big1">—</div>
+                <div class="row" style="justify-content:center">
+                    <button id="next1">下一题</button>
+                </div>
+                <div class="hint" style="text-align:center">学生观看大字符，在本子上写下完整拼写。</div>
+            </div>
+            <div id="lvl2" class="panel" style="display:none">
+                <div class="row">
+                    <button id="start2" class="ok">开始二级</button>
+                    <button id="check2">检查</button>
+                </div>
+                <div class="big" id="cn2">—</div>
+                <input id="input2" class="input" placeholder="在此输入英文拼写">
+                <div class="row" style="justify-content:center">
+                    <span id="result2" class="hint"></span>
+                </div>
+            </div>
+            <div id="lvl3" class="panel" style="display:none">
+                <div class="row">
+                    <button id="start3" class="ok">开始三级</button>
+                    <button id="play3">播放读音</button>
+                    <button id="check3">检查</button>
+                </div>
+                <div class="big" id="mask3">—</div>
+                <input id="input3" class="input" placeholder="在此输入英文拼写">
+                <div class="row" style="justify-content:center">
+                    <span id="result3" class="hint"></span>
+                </div>
+            </div>
+        </section>
+
+        <div class="leaderboard-panel" style="background:var(--panel);border:1px solid #1e2a48;border-radius:12px;padding:12px">
+            <div class="tabs" style="margin-bottom:12px">
+                <div class="tab active" data-tab="ranking">排行榜</div>
+                <div class="tab" data-tab="achievements">成就系统</div>
+                <div class="tab" data-tab="activity">活跃</div>
+            </div>
+            <div id="ranking" class="panel">
+                <h3 style="margin-top:0">排行榜</h3>
+                <div class="leaderboard" id="leaderboard">
+                    <div class="hint" style="text-align:center">暂无数据</div>
+                </div>
+                <div class="row" style="margin-top:8px">
+                    <button class="ghost" id="exportRanking">导出成绩</button>
+                    <button class="ghost" id="exportAllData">导出完整数据</button>
+                </div>
+                <div class="row" style="margin-top:4px">
+                    <label class="ghost" style="padding:6px 8px;border-radius:8px;border:1px solid #2b3a63;cursor:pointer;font-size:12px">
+                        导入数据
+                        <input id="importDataFile" type="file" accept=".json" style="display:none">
+                    </label>
+                    <button class="ghost" id="clearRanking">清空排行</button>
+                </div>
+            </div>
+            <div id="achievements" class="panel" style="display:none">
+                <h3 style="margin-top:0">成就系统 🏆</h3>
+                
+                <!-- 每日任务区域 -->
+                <div class="achievement-section" style="margin-bottom:16px">
+                    <h4 style="color:var(--acc);margin:12px 0 8px">📅 每日任务</h4>
+                    <div id="dailyMissions" class="missions-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-bottom:12px"></div>
+                </div>
+                
+                <!-- 周挑战区域 -->
+                <div class="achievement-section" style="margin-bottom:16px">
+                    <h4 style="color:var(--acc);margin:12px 0 8px">🏆 周挑战</h4>
+                    <div id="weeklyChallenges" class="challenges-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-bottom:12px"></div>
+                </div>
+                
+                <!-- 经验值和等级显示 -->
+                <div class="achievement-section" style="margin-bottom:16px">
+                    <h4 style="color:var(--acc);margin:12px 0 8px">⚡ 经验等级</h4>
+                    <div id="expDisplay" class="exp-display" style="background:#1a2440;border:1px solid #2b3a63;border-radius:8px;padding:16px;text-align:center">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                            <span>当前等级：<span id="currentLevel" style="color:var(--acc);font-weight:bold">新手 🌱</span></span>
+                            <span>经验值：<span id="currentExp" style="color:var(--ok);font-weight:bold">0</span></span>
+                        </div>
+                        <div class="exp-progress" style="background:#121a2c;border-radius:8px;height:12px;margin:8px 0;overflow:hidden">
+                            <div id="expProgressBar" class="exp-progress-bar" style="background:linear-gradient(90deg,var(--acc),#5a9eff);height:100%;width:0%;transition:width 0.3s"></div>
+                        </div>
+                        <div style="font-size:12px;color:#9fb0d0">距离下一级还需 <span id="expToNext">50</span> 经验值</div>
+                    </div>
+                </div>
+                
+                <div class="achievement-overview" style="margin-bottom:16px">
+                    <div class="row" style="gap:12px;flex-wrap:wrap">
+                        <select id="studentSelect" class="input" style="flex:1;min-width:150px">
+                            <option value="">选择学生查看成就</option>
+                        </select>
+                        <button id="viewAllAchievements" class="ghost">查看所有成就</button>
+                    </div>
+                </div>
+                <div id="achievementDetails" style="display:none">
+                    <div class="achievement-section">
+                        <h4 style="color:var(--acc);margin:12px 0 8px">🏅 徽章收集</h4>
+                        <div id="badgesList" class="badges-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px"></div>
+                    </div>
+                    <div class="achievement-section">
+                        <h4 style="color:var(--acc);margin:12px 0 8px">🏆 等级系统</h4>
+                        <div id="levelInfo" class="level-display"></div>
+                    </div>
+                    <div class="achievement-section">
+                        <h4 style="color:var(--acc);margin:12px 0 8px">👑 称号系统</h4>
+                        <div id="titlesList" class="titles-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px"></div>
+                    </div>
+                </div>
+                <div id="allAchievements" style="display:none">
+                    <div class="achievement-section">
+                        <h4 style="color:var(--acc);margin:12px 0 8px">🏅 所有徽章</h4>
+                        <div id="allBadgesList" class="badges-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px"></div>
+                    </div>
+                    <div class="achievement-section">
+                        <h4 style="color:var(--acc);margin:12px 0 8px">🏆 等级说明</h4>
+                        <div id="allLevelsList" class="levels-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"></div>
+                    </div>
+                    <div class="achievement-section">
+                        <h4 style="color:var(--acc);margin:12px 0 8px">👑 所有称号</h4>
+                        <div id="allTitlesList" class="titles-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px"></div>
+                    </div>
+                </div>
+            </div>
+            <div id="activity" class="panel" style="display:none">
+                <h3 style="margin-top:0">实时活跃</h3>
+                <div class="row" style="gap:8px;flex-wrap:wrap">
+                    <div class="card" style="flex:1;min-width:260px">
+                        <div class="hint">Top10（最近15分钟）</div>
+                        <div id="activityTopList" class="leaderboard" style="max-height:320px;overflow:auto"></div>
+                    </div>
+                    <div class="card" style="flex:1;min-width:260px">
+                        <div class="hint">班级正确率曲线（最近15分钟）</div>
+                        <canvas id="classAccuracyCanvas" width="480" height="120" style="width:100%;height:120px;background:#0f1629;border-radius:8px"></canvas>
+                    </div>
+                </div>
+                <div class="card" style="margin-top:8px">
+                    <div class="hint">参与度热力图（每格≈1分钟，最近15分钟）</div>
+                    <div id="activityHeatmap" style="display:grid;grid-template-columns:repeat(15,1fr);gap:4px"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="competition-control" style="position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:2px solid #1e2a48;padding:20px;display:flex;flex-direction:column;align-items:center;gap:15px;z-index:100;box-shadow:0 -4px 20px rgba(0,0,0,0.3)">
+        <div class="control-settings" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:center">
+            <label style="color:var(--text);font-size:16px;font-weight:600">
+                题目重复：
+                <input id="wordRepeat" type="number" min="1" max="10" value="3" style="width:60px;padding:8px;margin-left:8px;background:#121a2c;border:1px solid #2b3a63;color:#eaf1ff;border-radius:8px;font-size:16px">
+            </label>
+            <label style="color:var(--text);font-size:16px;font-weight:600">
+                学生重复：
+                <input id="studentRepeat" type="number" min="1" max="10" value="3" style="width:60px;padding:8px;margin-left:8px;background:#121a2c;border:1px solid #2b3a63;color:#eaf1ff;border-radius:8px;font-size:16px">
+            </label>
+            <label style="color:var(--text);font-size:16px;font-weight:600">
+                倒计时秒数：
+                <input id="timerSeconds" type="number" min="10" max="120" value="15" style="width:80px;padding:8px;margin-left:8px;background:#121a2c;border:1px solid #2b3a63;color:#eaf1ff;border-radius:8px;font-size:16px">
+            </label>
+            <label style="color:var(--text);font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px">
+                开启随机抽奖
+                <input id="lotteryEnable" type="checkbox" style="width:22px;height:22px">
+            </label>
+            <button id="resetPicks" style="background:transparent;border:2px solid #2b3a63;color:#cfe2ff;padding:12px 20px;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer">重置记录</button>
+        </div>
+        <div class="main-controls" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:center">
+            <button id="randomPick" style="background:linear-gradient(135deg,#1c6d46,#158056);color:#fff;border:none;padding:20px 40px;border-radius:15px;font-size:24px;font-weight:700;cursor:pointer;min-width:160px;box-shadow:0 4px 15px rgba(28,109,70,0.3);transition:all 0.2s" onmouseover="this.style.transform='scale(1.05)';this.style.boxShadow='0 6px 20px rgba(28,109,70,0.4)'" onmouseout="this.style.transform='scale(1)';this.style.boxShadow='0 4px 15px rgba(28,109,70,0.3)'" onmousedown="this.style.transform='scale(0.98)'" onmouseup="this.style.transform='scale(1.05)'">随机抽取</button>
+            <button id="correctBtn" style="background:linear-gradient(135deg,#1c6d46,#158056);color:#fff;border:none;padding:20px 40px;border-radius:15px;font-size:24px;font-weight:700;cursor:pointer;min-width:120px;box-shadow:0 4px 15px rgba(28,109,70,0.3);transition:all 0.2s;display:none" onmouseover="this.style.transform='scale(1.05)';this.style.boxShadow='0 6px 20px rgba(28,109,70,0.4)'" onmouseout="this.style.transform='scale(1)';this.style.boxShadow='0 4px 15px rgba(28,109,70,0.3)'" onmousedown="this.style.transform='scale(0.98)'" onmouseup="this.style.transform='scale(1.05)'">正确</button>
+            <button id="wrongBtn" style="background:linear-gradient(135deg,#c53030,#e53e3e);color:#fff;border:none;padding:20px 40px;border-radius:15px;font-size:24px;font-weight:700;cursor:pointer;min-width:120px;box-shadow:0 4px 15px rgba(197,48,48,0.3);transition:all 0.2s;display:none" onmouseover="this.style.transform='scale(1.05)';this.style.boxShadow='0 6px 20px rgba(197,48,48,0.4)'" onmouseout="this.style.transform='scale(1)';this.style.boxShadow='0 4px 15px rgba(197,48,48,0.3)'" onmousedown="this.style.transform='scale(0.98)'" onmouseup="this.style.transform='scale(1.05)'">错误</button>
+        </div>
+        <div class="timer-student" style="display:flex;gap:30px;align-items:center;justify-content:center;flex-wrap:wrap">
+            <div class="timer" id="timer" style="font-size:48px;font-weight:900;color:var(--warn);display:none">15</div>
+            <div class="student-name" id="currentStudent" style="font-size:28px;font-weight:700;color:var(--acc);display:none">—</div>
+        </div>
+        <!-- 抽到学生的徽章展示区域 -->
+        <div id="pickedBadgesArea" style="display:none;max-width:1000px;width:100%;margin-top:8px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+                <div id="pickedBadgeSummary" style="font-size:14px;color:#cfe2ff">已获得0枚徽章</div>
+                <div style="display:flex;gap:6px;align-items:center">
+                    <span class="hint" style="font-size:12px">排列:</span>
+                    <button id="badgeSortByTime" class="ghost" style="padding:4px 8px;border-radius:8px;font-size:12px">按时间</button>
+                    <button id="badgeSortByLevel" class="ghost" style="padding:4px 8px;border-radius:8px;font-size:12px">按等级</button>
+                </div>
+            </div>
+            <!-- 等级与积分信息 -->
+            <div id="pickedStudentMeta" style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+                <div id="pickedStudentLevel" style="font-size:14px;color:#cfe2ff"></div>
+                <div id="pickedStudentPoints" style="font-size:14px;color:#cfe2ff"></div>
+            </div>
+            <div id="pickedBadgesList" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"></div>
+        </div>
+    </div>
+
+    <script>
+        // DOM 元素获取
+        const file = document.getElementById('file');
+        const count = document.getElementById('count');
+        const loadInfo = document.getElementById('loadInfo');
+        const studentFile = document.getElementById('studentFile');
+        const studentCount = document.getElementById('studentCount');
+        const tabs = [...document.querySelectorAll('.tab')];
+        const qTotal = document.getElementById('qTotal');
+        const qRight = document.getElementById('qRight');
+        const qAcc = document.getElementById('qAcc');
+        const randomPick = document.getElementById('randomPick');
+        const correctBtn = document.getElementById('correctBtn');
+        const wrongBtn = document.getElementById('wrongBtn');
+        const timer = document.getElementById('timer');
+        const currentStudent = document.getElementById('currentStudent');
+        const leaderboard = document.getElementById('leaderboard');
+        // 徽章展示区元素
+        const pickedBadgesArea = document.getElementById('pickedBadgesArea');
+        const pickedBadgesList = document.getElementById('pickedBadgesList');
+        const pickedBadgeSummary = document.getElementById('pickedBadgeSummary');
+        const badgeSortByTime = document.getElementById('badgeSortByTime');
+        const badgeSortByLevel = document.getElementById('badgeSortByLevel');
+        const pickedStudentLevel = document.getElementById('pickedStudentLevel');
+        const pickedStudentPoints = document.getElementById('pickedStudentPoints');
+
+        // 全局变量
+        let LIB = [];
+        let STUDENTS = [];
+        let cur = null;
+        let currentStudentData = null;
+        let timerInterval = null;
+        let startTime = 0;
+        let autoTimeoutHandled = false;
+        let stat = { t: 0, r: 0 };
+        let rankings = {};
+        let answerHistory = [];
+        let wordPickCount = {};
+        let studentPickCount = {};
+        let studentLastPickTime = {}; // 记录每个学生最后被抽取的时间
+        let achievements = {};
+        let studentBadges = {};
+        let studentBadgeTimes = {};
+        let studentLevels = {};
+        let studentTitles = {};
+        let lotteryTimer = null;
+        
+        // 新增的成就系统数据
+        let dailyMissions = {};
+        let weeklyProgress = {};
+        let playerExp = {};
+        let playerLevel = {};
+        let lastLoginDate = {};
+        let currentStreak = {};
+        let maxStreak = {};
+        let todayAnswered = {};
+        let weekAnswered = {};
+
+        // —— 消费积分系统：数据结构 ——
+        let pointsBalance = {};            // { studentName: number }
+        let transactions = [];             // 交易记录列表
+        let rewards = [                    // 默认奖励清单（可在管理员配置中修改）
+            { id: 'vf_frame_basic', type: 'virtual', name: '基础头像框', cost: 100, active: true, metadata: { durationDays: 30 } },
+            { id: 'vf_title_pioneer', type: 'virtual', name: '称号：拼写先锋', cost: 150, active: true },
+            { id: 'vf_badge_spell', type: 'virtual', name: '成就徽章：听写达人', cost: 300, active: true },
+            { id: 'pf_stationery_kit', type: 'physical', name: '文具礼包', cost: 700, stock: 10, active: true },
+            { id: 'pf_green_card', type: 'physical', name: '绿卡特权（作业加分或展示优先）', cost: 1000, stock: 5, active: true },
+            { id: 'pf_book', type: 'physical', name: '书籍/练习册（教师预选）', cost: 1800, stock: 3, active: true }
+        ];
+        let settings = {
+            exchangeRatioVirtual: 1.0,
+            exchangeRatioPhysical: 1.0,
+            weeklyCoeff: 1.0,
+            limits: { dailyVirtual: 5, dailyPhysical: 1 },
+            pinHash: ''
+        };
+        let games = {
+            lightning: { id: 'lightning', name: '拼写闪电战', cost: 30, dailyLimit: 5 },
+            match: { id: 'match', name: '释义连连看', cost: 50, dailyLimit: 5 }
+        };
+        let gamesDailyUsage = {};  // { dateString: { studentName: { lightning: n, match: m } } }
+        let studentOwnedRewards = {}; // { studentName: [rewardId, ...] }
+
+        // 听写成绩管理系统数据
+        let dictationData = [];
+        let dictationBackup = null;
+        let dictationLogs = [];
+        let scoreRules = [
+            { min: 90, max: 100, bonus: 30, name: '优秀' },
+            { min: 80, max: 89, bonus: 20, name: '良好' },
+            { min: 60, max: 79, bonus: 10, name: '及格' },
+            { min: 0, max: 59, bonus: 0, name: '不及格' }
+        ];
+        let pendingDictationData = null;
+
+        // 经验值奖励配置
+        const EXP_REWARDS = {
+            correct: 10,        // 答对一题
+            wrong: 2,           // 答错一题（鼓励参与）
+            speed_bonus: 5,     // 快速答题奖励
+            streak_bonus: 3,    // 连击奖励
+            mission_complete: 20, // 完成每日任务
+            challenge_complete: 50, // 完成周挑战
+            achievement: 30     // 获得成就
+        };
+
+        // 每日任务配置
+        const DAILY_MISSIONS = {
+            answer5: { name: '初试身手', desc: '回答5道题目', target: 5, reward: 10, icon: '🎯' },
+            answer10: { name: '勤奋学习', desc: '回答10道题目', target: 10, reward: 20, icon: '📚' },
+            accuracy70: { name: '精准射手', desc: '保持70%以上正确率', target: 70, reward: 15, icon: '🎯' },
+            streak3: { name: '连击高手', desc: '连续答对3题', target: 3, reward: 15, icon: '🔥' },
+            fastAnswer: { name: '闪电侠', desc: '5秒内答对一题', target: 1, reward: 25, icon: '⚡' }
+        };
+
+        // 周挑战配置
+        const WEEKLY_CHALLENGES = {
+            answer50: { name: '学霸之路', desc: '本周回答50道题目', target: 50, reward: 100, icon: '👑' },
+            perfectDay: { name: '完美一天', desc: '某天100%正确率', target: 1, reward: 80, icon: '💎' },
+            streak10: { name: '连击王者', desc: '连续答对10题', target: 10, reward: 120, icon: '🏆' },
+            dailyLogin: { name: '坚持不懈', desc: '连续登录5天', target: 5, reward: 60, icon: '📅' }
+        };
+        const BADGES = {
+            // 基础成就 - 提高门槛，增加挑战性
+            firstStep: { name: '初出茅庐', icon: '🌱', desc: '答对第3个单词', requirement: 3, type: 'correct' },
+            quickLearner: { name: '快速学习者', icon: '🚀', desc: '答对10个单词', requirement: 10, type: 'correct' },
+            wordExplorer: { name: '单词探索者', icon: '🔍', desc: '答对25个单词', requirement: 25, type: 'correct' },
+            vocabularyBuilder: { name: '词汇建造师', icon: '🏗️', desc: '答对50个单词', requirement: 50, type: 'correct' },
+            wordMaster: { name: '单词达人', icon: '📚', desc: '答对100个单词', requirement: 100, type: 'correct' },
+            scholar: { name: '学者', icon: '🎓', desc: '答对200个单词', requirement: 200, type: 'correct' },
+            wordWizard: { name: '单词巫师', icon: '🧙‍♂️', desc: '答对500个单词', requirement: 500, type: 'correct' },
+            
+            // 速度成就 - 提高速度要求
+            speedster: { name: '速度新手', icon: '🏃', desc: '单题用时少于8秒', requirement: 8, type: 'speed' },
+            speedKing: { name: '速度之王', icon: '⚡', desc: '单题用时少于5秒', requirement: 5, type: 'speed' },
+            lightning: { name: '闪电侠', icon: '⚡', desc: '单题用时少于3秒', requirement: 3, type: 'speed' },
+            
+            // 连击成就 - 大幅提高连击要求
+            combo3: { name: '小试牛刀', icon: '🎯', desc: '连续答对5题', requirement: 5, type: 'streak' },
+            combo5: { name: '渐入佳境', icon: '🔥', desc: '连续答对8题', requirement: 8, type: 'streak' },
+            persistent: { name: '坚持不懈', icon: '💪', desc: '连续答对15题', requirement: 15, type: 'streak' },
+            unstoppable: { name: '势不可挡', icon: '🌟', desc: '连续答对25题', requirement: 25, type: 'streak' },
+            perfectionist: { name: '完美主义者', icon: '💎', desc: '连续答对40题', requirement: 40, type: 'streak' },
+            legendary: { name: '传奇连击', icon: '👑', desc: '连续答对60题', requirement: 60, type: 'streak' },
+            
+            // 准确率成就 - 提高准确率要求并增加最低题数限制
+            accurate: { name: '精准射手', icon: '🎯', desc: '正确率达到85%（至少答题20次）', requirement: 85, type: 'accuracy', minAnswers: 20 },
+            sharpshooter: { name: '神枪手', icon: '🏹', desc: '正确率达到90%（至少答题50次）', requirement: 90, type: 'accuracy', minAnswers: 50 },
+            genius: { name: '天才', icon: '🧠', desc: '正确率达到95%（至少答题100次）', requirement: 95, type: 'accuracy', minAnswers: 100 },
+            perfect: { name: '完美无缺', icon: '✨', desc: '正确率达到98%（至少答题200次）', requirement: 98, type: 'accuracy', minAnswers: 200 },
+            
+            // 分数成就 - 大幅提高分数要求
+            rookie: { name: '新手上路', icon: '🆕', desc: '获得总分100分', requirement: 100, type: 'score' },
+            rising: { name: '冉冉新星', icon: '⭐', desc: '获得总分300分', requirement: 300, type: 'score' },
+            achiever: { name: '成就达人', icon: '🏅', desc: '获得总分800分', requirement: 800, type: 'score' },
+            champion: { name: '冠军', icon: '🏆', desc: '获得总分1500分', requirement: 1500, type: 'score' },
+            grandMaster: { name: '宗师', icon: '👑', desc: '获得总分3000分', requirement: 3000, type: 'score' },
+            
+            // 特殊成就 - 增加更多限制条件
+            earlyBird: { name: '早起的鸟儿', icon: '🐦', desc: '在上午8点前答题（至少答对5题）', requirement: 8, type: 'time', minCorrect: 5 },
+            nightOwl: { name: '夜猫子', icon: '🦉', desc: '在晚上10点后答题（至少答对5题）', requirement: 22, type: 'time', minCorrect: 5 },
+            weekendWarrior: { name: '周末战士', icon: '⚔️', desc: '在周末答题（至少答对10题）', requirement: 1, type: 'weekend', minCorrect: 10 },
+            dailyPractice: { name: '每日练习', icon: '📅', desc: '连续5天答题（每天至少答对3题）', requirement: 5, type: 'daily', minDaily: 3 },
+            dedication: { name: '专注奉献', icon: '🎖️', desc: '连续10天答题（每天至少答对5题）', requirement: 10, type: 'daily', minDaily: 5 },
+            
+            // 社交成就 - 增加更多要求
+            competitor: { name: '竞争者', icon: '🥊', desc: '参与排行榜竞争（至少获得50分）', requirement: 1, type: 'social', minScore: 50 },
+            topPerformer: { name: '顶尖表现', icon: '🌟', desc: '进入排行榜前3名（至少保持1小时）', requirement: 3, type: 'ranking', duration: 3600 },
+            
+            // 挑战成就 - 增加更严格的要求
+            challenger: { name: '挑战者', icon: '⚔️', desc: '在所有三个难度级别都答对题目', requirement: 3, type: 'challenge' },
+            allRounder: { name: '全能选手', icon: '🎪', desc: '在每个级别都答对20题', requirement: 20, type: 'allround' },
+            
+            // 新增高难度徽章
+            marathoner: { name: '马拉松选手', icon: '🏃‍♂️', desc: '单次连续答题100题', requirement: 100, type: 'marathon', minTotal: 100, minCorrect: 80, minAccuracy: 80 },
+            speedMaster: { name: '极速大师', icon: '🏎️', desc: '连续10题平均用时少于4秒', requirement: 4, type: 'avgSpeed', count: 10 },
+            consistency: { name: '稳定发挥', icon: '📊', desc: '连续50题正确率保持在90%以上', requirement: 90, type: 'consistentAccuracy', count: 50 },
+            endurance: { name: '持久力', icon: '⏰', desc: '单日答题超过200题', requirement: 200, type: 'dailyCount', minAnswers: 200 }
+        };
+
+        // 优化等级系统 - 更细致的进阶
+        const LEVELS = [
+            { name: '新手', icon: '🌱', minScore: 0, color: '#90EE90', bonus: 1.0 },
+            { name: '学徒', icon: '📖', minScore: 50, color: '#87CEEB', bonus: 1.1 },
+            { name: '青铜', icon: '🥉', minScore: 100, color: '#CD7F32', bonus: 1.2 },
+            { name: '白银', icon: '🥈', minScore: 200, color: '#C0C0C0', bonus: 1.3 },
+            { name: '黄金', icon: '🥇', minScore: 400, color: '#FFD700', bonus: 1.4 },
+            { name: '铂金', icon: '💍', minScore: 700, color: '#E5E4E2', bonus: 1.5 },
+            { name: '钻石', icon: '💎', minScore: 1000, color: '#B9F2FF', bonus: 1.6 },
+            { name: '大师', icon: '🏆', minScore: 1500, color: '#FF6B6B', bonus: 1.7 },
+            { name: '宗师', icon: '👑', minScore: 2000, color: '#9B59B6', bonus: 1.8 },
+            { name: '传奇', icon: '⚡', minScore: 3000, color: '#F39C12', bonus: 2.0 }
+        ];
+
+        // 优化称号系统 - 更多样化的获得条件
+        const TITLES = {
+            spellMaster: {
+                name: '拼写大师',
+                icon: '🎯',
+                requirement: { badges: ['wordMaster', 'speedKing', 'persistent'] },
+                desc: '获得单词达人、速度之王、坚持不懈徽章',
+                rarity: 'rare'
+            },
+            speedDemon: {
+                name: '速度恶魔',
+                icon: '👹',
+                requirement: { badges: ['lightning', 'speedKing', 'speedster'] },
+                desc: '获得所有速度相关徽章',
+                rarity: 'rare'
+            },
+            comboKing: {
+                name: '连击之王',
+                icon: '🔥',
+                requirement: { badges: ['legendary', 'perfectionist', 'unstoppable'] },
+                desc: '获得所有连击徽章',
+                rarity: 'epic'
+            },
+            perfectionist: {
+                name: '完美主义者',
+                icon: '✨',
+                requirement: { badges: ['perfect', 'genius', 'sharpshooter'] },
+                desc: '获得所有准确率徽章',
+                rarity: 'epic'
+            },
+            earlyAchiever: {
+                name: '早期成就者',
+                icon: '🌟',
+                requirement: { badges: ['quickLearner', 'combo3', 'speedster'] },
+                desc: '快速获得基础成就',
+                rarity: 'common'
+            },
+            memoryGenius: {
+                name: '记忆天才',
+                icon: '🧠',
+                requirement: { score: 800, accuracy: 90 },
+                desc: '总分达到800分且正确率90%以上',
+                rarity: 'rare'
+            },
+            ultimateChampion: {
+                name: '终极冠军',
+                icon: '👑',
+                requirement: { badges: ['grandMaster', 'perfect', 'legendary'] },
+                desc: '获得宗师、完美无缺、传奇连击徽章',
+                rarity: 'legendary'
+            },
+            socialButterfly: {
+                name: '社交达人',
+                icon: '🦋',
+                requirement: { badges: ['competitor', 'topPerformer'] },
+                desc: '积极参与社交竞争',
+                rarity: 'common'
+            },
+            nightStudier: {
+                name: '夜间学者',
+                icon: '🌙',
+                requirement: { badges: ['nightOwl', 'dedication'] },
+                desc: '夜间坚持学习',
+                rarity: 'uncommon'
+            },
+            morningGlory: {
+                name: '晨光荣耀',
+                icon: '🌅',
+                requirement: { badges: ['earlyBird', 'dailyPractice'] },
+                desc: '早起坚持练习',
+                rarity: 'uncommon'
+            }
+        };
+
+        // 新增：成就稀有度系统
+        const RARITY_COLORS = {
+            common: '#95A5A6',      // 灰色
+            uncommon: '#2ECC71',    // 绿色
+            rare: '#3498DB',        // 蓝色
+            epic: '#9B59B6',        // 紫色
+            legendary: '#F39C12'    // 橙色
+        };
+
+        function updateStat() {
+            qTotal.textContent = stat.t;
+            qRight.textContent = stat.r;
+            qAcc.textContent = (stat.t ? Math.round(100 * stat.r / stat.t) : 0) + '%';
+            localStorage.setItem('spell_stat', JSON.stringify(stat));
+        }
+
+        function saveAchievements() {
+            localStorage.setItem('spell_achievements', JSON.stringify({
+                studentBadges,
+                studentBadgeTimes,
+                studentLevels,
+                studentTitles
+            }));
+        }
+
+        function loadAchievements() {
+            try {
+                const data = JSON.parse(localStorage.getItem('spell_achievements') || '{}');
+                if (data.studentBadges && typeof data.studentBadges === 'object') studentBadges = data.studentBadges;
+                if (data.studentBadgeTimes && typeof data.studentBadgeTimes === 'object') studentBadgeTimes = data.studentBadgeTimes;
+                if (data.studentLevels && typeof data.studentLevels === 'object') studentLevels = data.studentLevels;
+                if (data.studentTitles && typeof data.studentTitles === 'object') studentTitles = data.studentTitles;
+            } catch {}
+        }
+
+        // ==================== 积分系统函数 ====================
+        function ensureSHA256() {
+            return new Promise((resolve, reject) => {
+                if (window.sha256) { resolve(); return; }
+                const s = document.createElement('script');
+                s.src = 'https://cdn.jsdelivr.net/npm/js-sha256@0.9.0/src/sha256.min.js';
+                s.onload = () => resolve();
+                s.onerror = () => reject(new Error('无法加载 SHA256 库'));
+                document.head.appendChild(s);
+            });
+        }
+
+        function savePointsData() {
+            localStorage.setItem('spell_points_balance', JSON.stringify(pointsBalance));
+            localStorage.setItem('spell_transactions', JSON.stringify(transactions));
+            localStorage.setItem('spell_rewards', JSON.stringify(rewards));
+            localStorage.setItem('spell_settings', JSON.stringify(settings));
+            localStorage.setItem('spell_games_usage', JSON.stringify(gamesDailyUsage));
+        }
+
+        function loadPointsData() {
+            try {
+                const b = JSON.parse(localStorage.getItem('spell_points_balance') || '{}');
+                const t = JSON.parse(localStorage.getItem('spell_transactions') || '[]');
+                const r = JSON.parse(localStorage.getItem('spell_rewards') || '[]');
+                const s = JSON.parse(localStorage.getItem('spell_settings') || '{}');
+                const gu = JSON.parse(localStorage.getItem('spell_games_usage') || '{}');
+                if (typeof b === 'object') pointsBalance = b;
+                if (Array.isArray(t)) transactions = t;
+                if (Array.isArray(r) && r.length) rewards = r;
+                if (typeof s === 'object' && Object.keys(s).length) settings = s;
+                if (typeof gu === 'object') gamesDailyUsage = gu;
+                // 迁移：若余额为空但排行榜存在数据，则用排行榜分数初始化余额
+                if (!pointsBalance || Object.keys(pointsBalance).length === 0) {
+                    Object.keys(rankings||{}).forEach(name=>{
+                        const sc = rankings[name]?.score || 0;
+                        if (sc>0) pointsBalance[name] = sc;
+                    });
+                }
+            } catch {}
+        }
+
+        function saveOwnedRewards() {
+            localStorage.setItem('spell_owned_rewards', JSON.stringify(studentOwnedRewards));
+        }
+        function loadOwnedRewards() {
+            try { const d = JSON.parse(localStorage.getItem('spell_owned_rewards') || '{}'); if (typeof d === 'object') studentOwnedRewards = d; } catch {}
+        }
+
+        async function setAdminPIN(pin) {
+            await ensureSHA256();
+            settings.pinHash = sha256(pin || '');
+            savePointsData();
+        }
+
+        async function verifyAdminPIN(pin) {
+            await ensureSHA256();
+            const hash = sha256(pin || '');
+            return settings.pinHash && hash === settings.pinHash;
+        }
+
+        function getTodayKey() {
+            return new Date().toDateString();
+        }
+
+        function getStudentBalance(name) {
+            const r = rankings[name];
+            return r && typeof r.score === 'number' ? r.score : 0;
+        }
+
+        function addPoints(name, points, reason = '系统奖励') {
+            if (!name || points <= 0) return false;
+            if (!rankings[name]) rankings[name] = { score: 0, correct: 0, total: 0 };
+            const before = getStudentBalance(name);
+            const after = before + points;
+            pointsBalance[name] = after; // 只增长积分余额；答题正确时另处同时增长排行榜分数
+            recordTransaction({ student: name, type: 'credit', item_name: reason, cost_points: -points, balance_before: before, balance_after: after, status: 'confirmed' });
+            savePointsData();
+            renderPointsUI(name);
+            return true;
+        }
+
+        async function deductPointsSecure(name, points, item, pinInputCb) {
+            if (!name || points <= 0) return { ok: false, msg: '参数错误' };
+            const before = getStudentBalance(name);
+            if (before < points) return { ok: false, msg: '余额不足' };
+
+            const pin = typeof pinInputCb === 'function' ? await pinInputCb() : '';
+            const okPin = await verifyAdminPIN(pin);
+            if (!okPin) return { ok: false, msg: '管理员PIN验证失败' };
+
+            const after = before - points;
+            pointsBalance[name] = Math.max(0, after);
+            const tx = recordTransaction({ student: name, type: 'debit', item_id: item?.id, item_name: item?.name || '消费', cost_points: points, balance_before: before, balance_after: after, status: 'confirmed' });
+            savePointsData();
+            renderPointsUI(name);
+            return { ok: true, tx };
+        }
+
+        function recordTransaction(tx) {
+            const entry = Object.assign({
+                transaction_id: 'tx_' + Date.now() + '_' + Math.random().toString(16).slice(2),
+                created_at: new Date().toISOString(),
+                operator: '教师',
+            }, tx);
+            transactions.unshift(entry);
+            transactions = transactions.slice(0, 1000); // 控制长度
+            return entry;
+        }
+
+        function renderPointsUI(currentName) {
+            const name = currentName || currentStudent.textContent || '';
+            document.getElementById('pointsStudent').textContent = name || '—';
+            document.getElementById('pointsBalance').textContent = getStudentBalance(name);
+            const list = document.getElementById('transactionsList');
+            if (list) {
+                list.innerHTML = transactions.slice(0, 20).map(tx => `
+                    <div class="row" style="justify-content:space-between;padding:4px 6px;border-bottom:1px solid #2b3a63">
+                        <span class="hint">${new Date(tx.created_at).toLocaleString()}</span>
+                        <span>${tx.student}</span>
+                        <span>${tx.type === 'debit' ? '-' + tx.cost_points : '+' + Math.abs(tx.cost_points)}</span>
+                        <span class="hint">${tx.item_name || ''}</span>
+                        <span class="hint">余额：${tx.balance_after}</span>
+                    </div>
+                `).join('');
+            }
+            updateGamesDailyInfo(name);
+        }
+
+        function startLottery() {
+            stopLottery();
+            lotteryTimer = setInterval(()=>{ try { runLottery(); } catch (e) {} }, 5*60*1000);
+        }
+        function stopLottery() { if (lotteryTimer) { clearInterval(lotteryTimer); lotteryTimer = null; } }
+        function runLottery() {
+            const recent = getRecentAnswers(5);
+            const map = {};
+            recent.forEach(h => { map[h.student] = (map[h.student] || 0) + 1; });
+            const entries = Object.entries(map).filter(([n,c])=>c>0);
+            if (!entries.length) return;
+            const total = entries.reduce((s,x)=>s+x[1],0);
+            let r = Math.random()*total;
+            let picked = entries[0][0];
+            for (const [n,c] of entries) { r -= c; if (r<=0) { picked = n; break; } }
+            addPoints(picked, 10, '随机抽奖奖励');
+            showNotification('success', `🎁 抽奖：${picked} 获得10分`);
+        }
+
+        function getSelectedPointsStudent() {
+            const sel = document.getElementById('pointsStudentSelect');
+            const fromSelect = sel && sel.value ? sel.value : '';
+            return fromSelect || (currentStudent.textContent || (STUDENTS[0]||''));
+        }
+
+        function populatePointsStudentSelect() {
+            const sel = document.getElementById('pointsStudentSelect');
+            if (!sel) return;
+            const prev = sel.value;
+            sel.innerHTML = '<option value="">选择学生（用于积分消费）</option>' +
+                (Array.isArray(STUDENTS) ? STUDENTS.map(s=>`<option value="${s}">${s}</option>`).join('') : '');
+            if (prev && STUDENTS.includes(prev)) sel.value = prev;
+            else if (currentStudent.textContent) sel.value = currentStudent.textContent;
+            sel.onchange = (e)=>{ renderPointsUI(e.target.value); };
+            renderPointsUI(sel.value || STUDENTS[0] || '');
+        }
+
+        function updateGamesDailyInfo(name) {
+            const info = document.getElementById('gamesDailyInfo');
+            if (!info) return;
+            const today = getTodayKey();
+            const usage = gamesDailyUsage[today]?.[name] || { lightning: 0, match: 0 };
+            info.textContent = `今日剩余次数：闪电战 ${Math.max(0, (games.lightning.dailyLimit - usage.lightning))} 次，连连看 ${Math.max(0, (games.match.dailyLimit - usage.match))} 次`;
+        }
+
+        function exportTransactionsCSV() {
+            const header = ['时间','学生','类型','项目','积分变动','余额前','余额后','状态'];
+            const rows = transactions.map(tx => [
+                new Date(tx.created_at).toLocaleString(), tx.student, tx.type, tx.item_name || '',
+                tx.type === 'debit' ? '-' + tx.cost_points : '+' + Math.abs(tx.cost_points),
+                tx.balance_before, tx.balance_after, tx.status
+            ]);
+            const csv = header.join(',') + '\n' + rows.map(r => r.join(',')).join('\n');
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = '积分交易记录.csv'; a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // —— 奖励中心对话框 ——
+        function openRewardsCenter(studentName) {
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;display:flex;align-items:center;justify-content:center';
+            const content = document.createElement('div');
+            content.style.cssText = 'background:var(--panel);border:1px solid #1e2a48;border-radius:12px;padding:16px;max-width:800px;width:90vw;color:var(--text)';
+            const canAfford = (cost) => getStudentBalance(studentName) >= cost;
+            content.innerHTML = `
+                <h3 style="margin-top:0;color:var(--acc)">🎁 奖励中心</h3>
+                <div class="row" style="justify-content:space-between">
+                    <div>学生：<b>${studentName}</b></div>
+                    <div>余额：<b class="oktxt">${getStudentBalance(studentName)}</b></div>
+                </div>
+                <div style="margin-top:8px">
+                    <div class="hint">虚拟奖励</div>
+                    <div>${rewards.filter(r=>r.type==='virtual'&&r.active).map(r=>`
+                        <div class="row" style="justify-content:space-between;padding:6px 8px;background:#1a2440;border-radius:8px;margin:4px 0">
+                            <span>${r.name}</span>
+                            <span>成本：<b>${Math.round(r.cost * settings.exchangeRatioVirtual * settings.weeklyCoeff)}</b> 分</span>
+                            <button class="ghost" data-reward="${r.id}" ${canAfford(Math.round(r.cost * settings.exchangeRatioVirtual * settings.weeklyCoeff))?'':'disabled'}>兑换</button>
+                        </div>
+                    `).join('')}</div>
+                </div>
+                <div style="margin-top:8px">
+                    <div class="hint">实物奖励</div>
+                    <div>${rewards.filter(r=>r.type==='physical'&&r.active).map(r=>`
+                        <div class="row" style="justify-content:space-between;padding:6px 8px;background:#1a2440;border-radius:8px;margin:4px 0">
+                            <span>${r.name}</span>
+                            <span>库存：${r.stock||0}</span>
+                            <span>成本：<b>${Math.round(r.cost * settings.exchangeRatioPhysical * settings.weeklyCoeff)}</b> 分</span>
+                            <button class="ghost" data-reward="${r.id}" ${canAfford(Math.round(r.cost * settings.exchangeRatioPhysical * settings.weeklyCoeff)) && (r.stock||0)>0?'':'disabled'}>兑换</button>
+                        </div>
+                    `).join('')}</div>
+                </div>
+                <div class="row" style="justify-content:flex-end;margin-top:12px">
+                    <button class="ghost" id="closeRewards">关闭</button>
+                </div>
+            `;
+            modal.appendChild(content);
+            document.body.appendChild(modal);
+            content.querySelectorAll('button[data-reward]').forEach(btn=>{
+                btn.onclick = async () => {
+                    const rid = btn.getAttribute('data-reward');
+                    const reward = rewards.find(r=>r.id===rid);
+                    const cost = Math.round(reward.cost * (reward.type==='virtual'?settings.exchangeRatioVirtual:settings.exchangeRatioPhysical) * settings.weeklyCoeff);
+                    const pin = prompt('请输入管理员PIN以确认兑换');
+                    const res = await deductPointsSecure(studentName, cost, reward, ()=>pin);
+                    if (!res.ok) { alert(res.msg); return; }
+                    if (reward.type==='physical') reward.stock = Math.max(0,(reward.stock||0)-1);
+                    if (reward.type==='virtual') {
+                        studentOwnedRewards[studentName] = studentOwnedRewards[studentName] || [];
+                        if (!studentOwnedRewards[studentName].includes(reward.id)) studentOwnedRewards[studentName].push(reward.id);
+                        saveOwnedRewards();
+                        updateLeaderboard();
+                    }
+                    savePointsData();
+                    renderPointsUI(studentName);
+                    alert('兑换成功！');
+                    document.body.removeChild(modal);
+                };
+            });
+            document.getElementById('closeRewards').onclick = () => document.body.removeChild(modal);
+            modal.onclick = (e)=>{ if (e.target===modal) document.body.removeChild(modal); };
+        }
+
+        // —— 管理员配置对话框 ——
+        function openAdminConfig() {
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;display:flex;align-items:center;justify-content:center';
+            const content = document.createElement('div');
+            content.style.cssText = 'background:var(--panel);border:1px solid #1e2a48;border-radius:12px;padding:16px;max-width:800px;width:90vw;color:var(--text)';
+            content.innerHTML = `
+                <h3 style="margin-top:0;color:var(--acc)">⚙️ 管理员配置</h3>
+                <div class="row" style="gap:8px">
+                    <label class="hint">虚拟兑换系数：<input id="cfgVr" type="number" step="0.1" min="0.5" max="2" value="${settings.exchangeRatioVirtual}" class="input" style="width:120px"></label>
+                    <label class="hint">实物兑换系数：<input id="cfgPr" type="number" step="0.1" min="0.5" max="2" value="${settings.exchangeRatioPhysical}" class="input" style="width:120px"></label>
+                    <label class="hint">周调节系数：<input id="cfgWc" type="number" step="0.1" min="0.5" max="2" value="${settings.weeklyCoeff}" class="input" style="width:120px"></label>
+                </div>
+                <div class="row" style="gap:8px;margin-top:8px">
+                    <label class="hint">每日虚拟兑换上限：<input id="cfgDv" type="number" min="1" max="20" value="${settings.limits.dailyVirtual}" class="input" style="width:120px"></label>
+                    <label class="hint">每日实物兑换上限：<input id="cfgDp" type="number" min="0" max="5" value="${settings.limits.dailyPhysical}" class="input" style="width:120px"></label>
+                </div>
+                <div class="row" style="gap:8px;margin-top:8px">
+                    <label class="hint">设置/重置管理员PIN：<input id="cfgPin" type="password" class="input" style="width:200px" placeholder="至少6位"></label>
+                </div>
+                <div style="margin-top:12px">
+                    <div class="hint">奖励清单（只展示前6项，详细可后续扩展管理界面）</div>
+                    <div id="rewardList">${rewards.map((r,i)=>`
+                        <div class="row" style="justify-content:space-between;padding:6px 8px;background:#1a2440;border-radius:8px;margin:4px 0">
+                            <span>${i+1}. [${r.type==='virtual'?'虚拟':'实物'}] ${r.name}</span>
+                            <span>成本：${r.cost}${r.type==='physical'?`，库存：${r.stock||0}`:''}</span>
+                            <span class="hint">${r.active?'启用':'停用'}</span>
+                        </div>
+                    `).join('')}</div>
+                </div>
+                <div class="row" style="justify-content:flex-end;margin-top:12px">
+                    <button class="ghost" id="saveAdminCfg">保存配置</button>
+                    <button class="ghost" id="closeAdminCfg">关闭</button>
+                </div>
+            `;
+            modal.appendChild(content);
+            document.body.appendChild(modal);
+            document.getElementById('saveAdminCfg').onclick = async () => {
+                settings.exchangeRatioVirtual = Math.max(0.5, Math.min(2, Number(document.getElementById('cfgVr').value)||1));
+                settings.exchangeRatioPhysical = Math.max(0.5, Math.min(2, Number(document.getElementById('cfgPr').value)||1));
+                settings.weeklyCoeff = Math.max(0.5, Math.min(2, Number(document.getElementById('cfgWc').value)||1));
+                settings.limits.dailyVirtual = Math.max(1, Math.min(20, Number(document.getElementById('cfgDv').value)||5));
+                settings.limits.dailyPhysical = Math.max(0, Math.min(5, Number(document.getElementById('cfgDp').value)||1));
+                const pin = (document.getElementById('cfgPin').value||'').trim();
+                if (pin && pin.length>=6) await setAdminPIN(pin);
+                savePointsData();
+                alert('配置已保存');
+                document.body.removeChild(modal);
+            };
+            document.getElementById('closeAdminCfg').onclick = ()=>document.body.removeChild(modal);
+            modal.onclick = (e)=>{ if (e.target===modal) document.body.removeChild(modal); };
+        }
+
+        // —— 小游戏入口与逻辑 ——
+        function incGameUsage(name, gameId) {
+            const today = getTodayKey();
+            gamesDailyUsage[today] = gamesDailyUsage[today] || {};
+            gamesDailyUsage[today][name] = gamesDailyUsage[today][name] || { lightning: 0, match: 0 };
+            gamesDailyUsage[today][name][gameId]++;
+            savePointsData();
+        }
+
+        async function playLightningGame(studentName) {
+            if (!LIB.length) { alert('请先上传词库'); return; }
+            const cost = games.lightning.cost;
+            const pin = prompt('请输入管理员PIN以确认消耗积分');
+            const res = await deductPointsSecure(studentName, cost, { id:'game_lightning', name:'拼写闪电战' }, ()=>pin);
+            if (!res.ok) { alert(res.msg); return; }
+            incGameUsage(studentName, 'lightning');
+
+            const words = Array.from({length:3}, ()=>LIB[Math.floor(Math.random()*LIB.length)]);
+            let correct = 0;
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;display:flex;align-items:center;justify-content:center';
+            const content = document.createElement('div');
+            content.style.cssText = 'background:var(--panel);border:1px solid #1e2a48;border-radius:12px;padding:16px;max-width:600px;width:90vw;color:var(--text)';
+            content.innerHTML = `<h3 style="margin-top:0;color:var(--acc)">⚡ 拼写闪电战</h3>
+                <div class="hint">15秒内拼写系统播报的3个单词，正确≥2个即通关</div>
+                <div id="lgArea"></div>
+                <div class="row" style="justify-content:flex-end;margin-top:8px">
+                    <button class="ghost" id="closeLg">放弃</button>
+                </div>`;
+            modal.appendChild(content); document.body.appendChild(modal);
+            const area = content.querySelector('#lgArea');
+            let idx=0;
+            function speak(text){ const utt=new SpeechSynthesisUtterance(text); utt.lang='en-US'; speechSynthesis.speak(utt); }
+            function nextQ(){
+                if (idx>=words.length) finish();
+                else {
+                    const w = words[idx];
+                    area.innerHTML = `<div class="row" style="gap:8px"><button class="ghost" id="play">播放读音</button><input id="ans" class="input" placeholder="输入拼写"><button class="ghost" id="submit">提交</button></div>`;
+                    content.querySelector('#play').onclick = ()=>speak(w.en);
+                    content.querySelector('#submit').onclick = ()=>{
+                        const ans = (content.querySelector('#ans').value||'').trim().toLowerCase();
+                        if (ans === w.en.toLowerCase()) correct++;
+                        idx++; nextQ();
+                    };
+                    speak(w.en);
+                }
+            }
+            function finish(){
+                const passed = correct>=2;
+                area.innerHTML = `<div class="score">结果：${correct}/3 ${passed?'✅ 通关 +20分':'❌ 未通关'}</div>`;
+                if (passed) addPoints(studentName, 20, '闪电战通关奖励');
+            }
+            nextQ();
+            document.getElementById('closeLg').onclick = ()=>{ document.body.removeChild(modal); };
+            modal.onclick = (e)=>{ if (e.target===modal) document.body.removeChild(modal); };
+        }
+
+        async function playMatchGame(studentName) {
+            if (!LIB.length) { alert('请先上传词库'); return; }
+            const cost = games.match.cost;
+            const pin = prompt('请输入管理员PIN以确认消耗积分');
+            const res = await deductPointsSecure(studentName, cost, { id:'game_match', name:'释义连连看' }, ()=>pin);
+            if (!res.ok) { alert(res.msg); return; }
+            incGameUsage(studentName, 'match');
+
+            const items = [];
+            const pick = Math.min(10, LIB.length);
+            for (let i=0;i<pick;i++){ const w = LIB[Math.floor(Math.random()*LIB.length)]; items.push({en:w.en, cn:w.cn||'(无释义)'}); }
+            const left = items.map(i=>i.en);
+            const right = items.map(i=>i.cn).sort(()=>Math.random()-0.5);
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;display:flex;align-items:center;justify-content:center';
+            const content = document.createElement('div');
+            content.style.cssText = 'background:var(--panel);border:1px solid #1e2a48;border-radius:12px;padding:16px;max-width:800px;width:90vw;color:var(--text)';
+            content.innerHTML = `<h3 style="margin-top:0;color:var(--acc)">🧩 释义连连看</h3>
+                <div class="hint">60秒内将英文与释义配对，≥8对奖励30分</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px">
+                    <div id="leftCol"></div>
+                    <div id="rightCol"></div>
+                </div>
+                <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="ghost" id="closeMatch">结束</button></div>`;
+            modal.appendChild(content); document.body.appendChild(modal);
+            const lc = content.querySelector('#leftCol'); const rc = content.querySelector('#rightCol');
+            let selectedLeft = null; let matched = 0;
+            lc.innerHTML = left.map(x=>`<div class="card" data-en="${x}" style="padding:6px;cursor:pointer">${x}</div>`).join('');
+            rc.innerHTML = right.map(x=>`<div class="card" data-cn="${x}" style="padding:6px;cursor:pointer">${x}</div>`).join('');
+            lc.querySelectorAll('[data-en]').forEach(el=>{
+                el.onclick = ()=>{ lc.querySelectorAll('[data-en]').forEach(e=>e.style.outline=''); el.style.outline='2px solid var(--acc)'; selectedLeft = el.getAttribute('data-en'); };
+            });
+            rc.querySelectorAll('[data-cn]').forEach(el=>{
+                el.onclick = ()=>{
+                    if (!selectedLeft) return;
+                    const cn = el.getAttribute('data-cn');
+                    const ok = items.some(it=>it.en===selectedLeft && it.cn===cn);
+                    if (ok){ matched++; el.style.background='#1c6d46'; el.style.pointerEvents='none'; lc.querySelector(`[data-en="${selectedLeft}"]`).style.background='#1c6d46'; lc.querySelector(`[data-en="${selectedLeft}"]`).style.pointerEvents='none'; selectedLeft=null; }
+                };
+            });
+            let timeLeft = 60; const timerId = setInterval(()=>{ timeLeft--; if (timeLeft<=0){ clearInterval(timerId); finish(); } }, 1000);
+            function finish(){
+                const reward = matched>=8 ? 30 : 0;
+                if (reward>0) addPoints(studentName, reward, '连连看通关奖励');
+                alert(`完成！配对数：${matched}，奖励：${reward}分`);
+                document.body.removeChild(modal);
+            }
+            document.getElementById('closeMatch').onclick = ()=>{ document.body.removeChild(modal); };
+            modal.onclick = (e)=>{ if (e.target===modal) document.body.removeChild(modal); };
+        }
+
+        // ==================== 积分系统函数结束 ====================
+
+        // ==================== 听写成绩管理系统 ====================
+        
+        // 保存和加载听写数据
+        function saveDictationData() {
+            localStorage.setItem('spell_dictation_data', JSON.stringify(dictationData));
+            localStorage.setItem('spell_dictation_logs', JSON.stringify(dictationLogs));
+            localStorage.setItem('spell_score_rules', JSON.stringify(scoreRules));
+        }
+
+        function loadDictationData() {
+            try {
+                const data = JSON.parse(localStorage.getItem('spell_dictation_data') || '[]');
+                const logs = JSON.parse(localStorage.getItem('spell_dictation_logs') || '[]');
+                const rules = JSON.parse(localStorage.getItem('spell_score_rules') || '[]');
+                
+                if (Array.isArray(data)) dictationData = data;
+                if (Array.isArray(logs)) dictationLogs = logs;
+                if (Array.isArray(rules) && rules.length > 0) scoreRules = rules;
+            } catch (e) {
+                console.error('加载听写数据失败:', e);
+            }
+        }
+
+        // 文件格式验证
+        function validateDictationFile(data) {
+            if (!Array.isArray(data) || data.length === 0) {
+                throw new Error('文件为空或格式不正确');
+            }
+
+            const headers = data[0];
+            if (!Array.isArray(headers)) {
+                throw new Error('文件格式不正确，无法读取表头');
+            }
+
+            // 查找姓名和成绩列
+            let nameCol = -1, scoreCol = -1;
+            
+            headers.forEach((header, index) => {
+                const h = String(header || '').trim().toLowerCase();
+                if (h.includes('姓名') || h.includes('name') || h === '学生') {
+                    nameCol = index;
+                } else if (h.includes('成绩') || h.includes('score') || h.includes('分数')) {
+                    scoreCol = index;
+                }
+            });
+
+            if (nameCol === -1) {
+                throw new Error('未找到"姓名"列，请确保文件包含姓名信息');
+            }
+            if (scoreCol === -1) {
+                throw new Error('未找到"成绩"列，请确保文件包含成绩信息');
+            }
+
+            return { nameCol, scoreCol };
+        }
+
+        // 处理听写数据
+        function processDictationData(rawData, nameCol, scoreCol) {
+            const results = [];
+            const errors = [];
+
+            for (let i = 1; i < rawData.length; i++) {
+                const row = rawData[i];
+                if (!row || !Array.isArray(row)) continue;
+
+                const name = String(row[nameCol] || '').trim();
+                const scoreStr = String(row[scoreCol] || '').trim();
+
+                if (!name) {
+                    errors.push(`第${i + 1}行：姓名为空`);
+                    continue;
+                }
+
+                if (!scoreStr) {
+                    errors.push(`第${i + 1}行：${name} 的成绩为空`);
+                    continue;
+                }
+
+                const score = parseFloat(scoreStr);
+                if (isNaN(score) || score < 0 || score > 100) {
+                    errors.push(`第${i + 1}行：${name} 的成绩"${scoreStr}"不是有效数字（应为0-100）`);
+                    continue;
+                }
+
+                // 计算加分
+                const rule = scoreRules.find(r => score >= r.min && score <= r.max);
+                const bonus = rule ? rule.bonus : 0;
+                const level = rule ? rule.name : '未知';
+
+                results.push({
+                    name,
+                    originalScore: score,
+                    bonus,
+                    totalScore: score + bonus,
+                    level,
+                    timestamp: new Date().toISOString()
+                });
+            }
+
+            // 按总分降序排序
+            results.sort((a, b) => b.totalScore - a.totalScore);
+
+            return { results, errors };
+        }
+
+        // 显示处理进度
+        function updateDictationProgress(percent, text) {
+            const progressDiv = document.getElementById('dictationProgress');
+            const progressBar = document.getElementById('dictationProgressBar');
+            const progressText = document.getElementById('dictationProgressText');
+            
+            if (percent === 0) {
+                progressDiv.style.display = 'none';
+            } else {
+                progressDiv.style.display = 'block';
+                progressBar.style.width = percent + '%';
+                progressText.textContent = text || '处理中...';
+            }
+        }
+
+        // 显示预览结果对话框
+        function showDictationPreview(data) {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+                background: rgba(0,0,0,0.7); z-index: 2000;
+                display: flex; align-items: center; justify-content: center;
+            `;
+
+            const content = document.createElement('div');
+            content.style.cssText = `
+                background: var(--panel); border: 1px solid #1e2a48; border-radius: 12px;
+                padding: 20px; max-width: 80vw; max-height: 80vh; overflow-y: auto;
+                color: var(--text);
+            `;
+
+            const errorCount = data.errors ? data.errors.length : 0;
+            const successCount = data.results ? data.results.length : 0;
+
+            content.innerHTML = `
+                <h3 style="margin-top: 0; color: var(--acc)">📊 听写成绩处理预览</h3>
+                <div style="margin-bottom: 16px;">
+                    <div class="score">
+                        <span>成功处理：<b class="oktxt">${successCount}</b> 条</span>
+                        <span>错误数据：<b class="badtxt">${errorCount}</b> 条</span>
+                    </div>
+                </div>
+                
+                ${errorCount > 0 ? `
+                    <div style="margin-bottom: 16px;">
+                        <h4 style="color: var(--bad)">❌ 错误信息：</h4>
+                        <div style="background: #2a1a1a; padding: 8px; border-radius: 8px; max-height: 120px; overflow-y: auto;">
+                            ${data.errors.map(err => `<div style="font-size: 12px; color: #ff9999; margin: 2px 0;">${err}</div>`).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+                
+                ${successCount > 0 ? `
+                    <div style="margin-bottom: 16px;">
+                        <h4 style="color: var(--ok)">✅ 处理结果（前10条）：</h4>
+                        <div style="background: #1a2440; border-radius: 8px; overflow: hidden;">
+                            <div style="display: grid; grid-template-columns: 1fr 80px 60px 80px 60px; gap: 8px; padding: 8px; background: #2a3b6e; font-weight: bold; font-size: 12px;">
+                                <span>姓名</span><span>原成绩</span><span>等级</span><span>加分</span><span>总分</span>
+                            </div>
+                            ${data.results.slice(0, 10).map((item, index) => `
+                                <div style="display: grid; grid-template-columns: 1fr 80px 60px 80px 60px; gap: 8px; padding: 8px; border-top: 1px solid #2b3a63; font-size: 12px;">
+                                    <span>${item.name}</span>
+                                    <span>${item.originalScore}</span>
+                                    <span style="color: ${item.originalScore >= 90 ? '#7bd389' : item.originalScore >= 80 ? '#79a8ff' : item.originalScore >= 60 ? '#ffb870' : '#ff6b6b'}">${item.level}</span>
+                                    <span style="color: var(--acc)">+${item.bonus}</span>
+                                    <span style="color: var(--ok); font-weight: bold;">${item.totalScore}</span>
+                                </div>
+                            `).join('')}
+                            ${successCount > 10 ? `<div style="padding: 8px; text-align: center; color: #9fb0d0; font-size: 12px;">... 还有 ${successCount - 10} 条记录</div>` : ''}
+                        </div>
+                    </div>
+                ` : ''}
+                
+                <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                    <button id="cancelImport" style="background: transparent; border: 1px solid #2b3a63; color: #cfe2ff; padding: 8px 16px; border-radius: 8px; cursor: pointer;">取消</button>
+                    ${successCount > 0 ? `<button id="confirmImportModal" style="background: linear-gradient(135deg, #1c6d46, #158056); color: #fff; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">确认导入 ${successCount} 条记录</button>` : ''}
+                </div>
+            `;
+
+            modal.appendChild(content);
+            document.body.appendChild(modal);
+
+            // 绑定事件
+            document.getElementById('cancelImport').onclick = () => {
+                document.body.removeChild(modal);
+                pendingDictationData = null;
+            };
+
+            if (successCount > 0) {
+                document.getElementById('confirmImportModal').onclick = () => {
+                    document.body.removeChild(modal);
+                    confirmDictationImport();
+                };
+            }
+
+            // 点击背景关闭
+            modal.onclick = (e) => {
+                if (e.target === modal) {
+                    document.body.removeChild(modal);
+                    pendingDictationData = null;
+                }
+            };
+        }
+
+        // 确认导入听写数据
+        function confirmDictationImport() {
+            if (!pendingDictationData || !pendingDictationData.results) {
+                alert('没有待导入的数据');
+                return;
+            }
+
+            // 备份当前数据
+            dictationBackup = JSON.parse(JSON.stringify(dictationData));
+
+            // 导入新数据
+            const newData = pendingDictationData.results;
+            dictationData = [...dictationData, ...newData];
+
+            // 记录操作日志
+            const log = {
+                timestamp: new Date().toISOString(),
+                action: 'import',
+                recordCount: newData.length,
+                operator: '教师',
+                details: `导入${newData.length}条听写成绩记录`
+            };
+            dictationLogs.push(log);
+
+            // 更新到现有排行榜系统
+            newData.forEach(item => {
+                if (!rankings[item.name]) {
+                    rankings[item.name] = { score: 0, correct: 0, total: 0 };
+                }
+                rankings[item.name].score += item.bonus; // 只加奖励分，不加原始成绩
+            });
+
+            // 保存数据
+            saveDictationData();
+            saveRankings();
+            updateLeaderboard();
+
+            // 更新UI
+            document.getElementById('dictationStatus').textContent = `已导入 ${newData.length} 条记录`;
+            document.getElementById('dictationActions').style.display = 'flex';
+            
+            pendingDictationData = null;
+            
+            // 显示成功提示
+            showNotification('success', `✅ 成功导入 ${newData.length} 条听写成绩记录！`);
+        }
+
+        // 撤销最近一次导入
+        function undoDictationImport() {
+            if (!dictationBackup) {
+                alert('没有可撤销的操作');
+                return;
+            }
+
+            if (!confirm('确定要撤销最近一次导入操作吗？这将恢复到导入前的状态。')) {
+                return;
+            }
+
+            // 恢复数据
+            const lastLog = dictationLogs[dictationLogs.length - 1];
+            if (lastLog && lastLog.action === 'import') {
+                // 从排行榜中移除对应的加分
+                const recentData = dictationData.slice(-lastLog.recordCount);
+                recentData.forEach(item => {
+                    if (rankings[item.name]) {
+                        rankings[item.name].score = Math.max(0, rankings[item.name].score - item.bonus);
+                    }
+                });
+            }
+
+            dictationData = dictationBackup;
+            dictationBackup = null;
+
+            // 记录撤销日志
+            const undoLog = {
+                timestamp: new Date().toISOString(),
+                action: 'undo',
+                recordCount: lastLog ? lastLog.recordCount : 0,
+                operator: '教师',
+                details: `撤销导入操作，移除${lastLog ? lastLog.recordCount : 0}条记录`
+            };
+            dictationLogs.push(undoLog);
+
+            // 保存数据
+            saveDictationData();
+            saveRankings();
+            updateLeaderboard();
+
+            // 更新UI
+            document.getElementById('dictationStatus').textContent = '已撤销最近一次导入';
+            document.getElementById('dictationActions').style.display = 'none';
+            
+            showNotification('info', '✅ 已撤销最近一次导入操作');
+        }
+
+        // 配置加分规则对话框
+        function showScoreRulesConfig() {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+                background: rgba(0,0,0,0.7); z-index: 2000;
+                display: flex; align-items: center; justify-content: center;
+            `;
+
+            const content = document.createElement('div');
+            content.style.cssText = `
+                background: var(--panel); border: 1px solid #1e2a48; border-radius: 12px;
+                padding: 20px; max-width: 600px; width: 90vw;
+                color: var(--text);
+            `;
+
+            content.innerHTML = `
+                <h3 style="margin-top: 0; color: var(--acc)">⚙️ 配置加分规则</h3>
+                <div style="margin-bottom: 16px;">
+                    <div class="hint">设置不同成绩区间对应的加分值，用于听写成绩导入时自动计算奖励分数</div>
+                </div>
+                
+                <div id="rulesContainer">
+                    ${scoreRules.map((rule, index) => `
+                        <div class="rule-item" style="display: grid; grid-template-columns: 80px 20px 80px 80px 100px 60px; gap: 8px; align-items: center; margin-bottom: 8px; padding: 8px; background: #1a2440; border-radius: 8px;">
+                            <input type="number" value="${rule.min}" min="0" max="100" class="input rule-min" style="padding: 4px; font-size: 12px;">
+                            <span style="text-align: center;">-</span>
+                            <input type="number" value="${rule.max}" min="0" max="100" class="input rule-max" style="padding: 4px; font-size: 12px;">
+                            <input type="number" value="${rule.bonus}" min="0" class="input rule-bonus" style="padding: 4px; font-size: 12px;">
+                            <input type="text" value="${rule.name}" class="input rule-name" style="padding: 4px; font-size: 12px;">
+                            <button onclick="this.parentElement.remove()" style="background: var(--bad); color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px;">删除</button>
+                        </div>
+                    `).join('')}
+                </div>
+                
+                <div style="margin: 16px 0;">
+                    <button id="addRule" style="background: var(--acc); color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">添加规则</button>
+                </div>
+                
+                <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                    <button id="cancelRules" style="background: transparent; border: 1px solid #2b3a63; color: #cfe2ff; padding: 8px 16px; border-radius: 8px; cursor: pointer;">取消</button>
+                    <button id="saveRules" style="background: linear-gradient(135deg, #1c6d46, #158056); color: #fff; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">保存规则</button>
+                </div>
+            `;
+
+            modal.appendChild(content);
+            document.body.appendChild(modal);
+
+            // 绑定事件
+            document.getElementById('addRule').onclick = () => {
+                const container = document.getElementById('rulesContainer');
+                const newRuleHtml = `
+                    <div class="rule-item" style="display: grid; grid-template-columns: 80px 20px 80px 80px 100px 60px; gap: 8px; align-items: center; margin-bottom: 8px; padding: 8px; background: #1a2440; border-radius: 8px;">
+                        <input type="number" value="0" min="0" max="100" class="input rule-min" style="padding: 4px; font-size: 12px;">
+                        <span style="text-align: center;">-</span>
+                        <input type="number" value="100" min="0" max="100" class="input rule-max" style="padding: 4px; font-size: 12px;">
+                        <input type="number" value="0" min="0" class="input rule-bonus" style="padding: 4px; font-size: 12px;">
+                        <input type="text" value="新规则" class="input rule-name" style="padding: 4px; font-size: 12px;">
+                        <button onclick="this.parentElement.remove()" style="background: var(--bad); color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px;">删除</button>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', newRuleHtml);
+            };
+
+            document.getElementById('saveRules').onclick = () => {
+                const ruleItems = document.querySelectorAll('.rule-item');
+                const newRules = [];
+                
+                ruleItems.forEach(item => {
+                    const min = parseInt(item.querySelector('.rule-min').value) || 0;
+                    const max = parseInt(item.querySelector('.rule-max').value) || 100;
+                    const bonus = parseInt(item.querySelector('.rule-bonus').value) || 0;
+                    const name = item.querySelector('.rule-name').value.trim() || '未命名';
+                    
+                    if (min <= max) {
+                        newRules.push({ min, max, bonus, name });
+                    }
+                });
+                
+                if (newRules.length === 0) {
+                    alert('至少需要一条有效规则');
+                    return;
+                }
+                
+                scoreRules = newRules.sort((a, b) => b.min - a.min); // 按最低分降序排序
+                saveDictationData();
+                document.body.removeChild(modal);
+                showNotification('success', '✅ 加分规则已保存');
+            };
+
+            document.getElementById('cancelRules').onclick = () => {
+                document.body.removeChild(modal);
+            };
+
+            // 点击背景关闭
+            modal.onclick = (e) => {
+                if (e.target === modal) {
+                    document.body.removeChild(modal);
+                }
+            };
+        }
+
+        // 通用通知函数
+        function showNotification(type, message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed; top: 20px; right: 20px; z-index: 1500;
+                background: ${type === 'success' ? '#1c6d46' : type === 'error' ? '#c53030' : '#2a3b6e'};
+                color: white; padding: 12px 20px; border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+                animation: slideIn 0.3s ease-out;
+            `;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease-in forwards';
+                setTimeout(() => {
+                    if (notification.parentElement) {
+                        notification.remove();
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        // ==================== 听写成绩管理系统结束 ====================
+
+        // 经验值和等级系统函数
+        // 显示经验值获得提示
+        function showExpNotification(studentName, exp) {
+            const notification = document.createElement('div');
+            notification.className = 'achievement-notification exp-gained';
+            notification.innerHTML = `
+                <div class="notification-header">
+                    <div class="notification-title">💫 ${studentName} 获得经验值</div>
+                    <button class="notification-close" onclick="this.parentElement.parentElement.remove()">×</button>
+                </div>
+                <div class="notification-content">
+                    <div class="achievement-item exp-gained">
+                        <div class="achievement-icon">⭐</div>
+                        <div class="achievement-content">
+                            <div class="achievement-title">+${exp} EXP</div>
+                            <div class="achievement-desc">继续努力，提升等级！</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const container = document.getElementById('achievementNotificationContainer');
+            if (container) {
+                container.appendChild(notification);
+                
+                // 确保通知可见
+                notification.style.display = 'block';
+                notification.style.opacity = '1';
+                notification.style.transform = 'translateX(0)';
+
+                // 自动移除通知（3秒后，经验值提示时间较短）
+                setTimeout(() => {
+                    if (notification.parentElement) {
+                        notification.style.animation = 'slideOut 0.3s ease-in forwards';
+                        setTimeout(() => {
+                            if (notification.parentElement) {
+                                notification.remove();
+                            }
+                        }, 300);
+                    }
+                }, 3000);
+            }
+        }
+
+        // 显示等级提升提示
+        function showLevelUpNotification(studentName, level) {
+            const notification = document.createElement('div');
+            notification.className = 'achievement-notification level-up';
+            notification.innerHTML = `
+                <div class="notification-header">
+                    <div class="notification-title">🎉 ${studentName} 等级提升！</div>
+                    <button class="notification-close" onclick="this.parentElement.parentElement.remove()">×</button>
+                </div>
+                <div class="notification-content">
+                    <div class="achievement-item level-up">
+                        <div class="achievement-icon">${level.icon}</div>
+                        <div class="achievement-content">
+                            <div class="achievement-title">${level.name}</div>
+                            <div class="achievement-desc">恭喜达到新等级！</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const container = document.getElementById('achievementNotificationContainer');
+            if (container) {
+                container.appendChild(notification);
+                
+                // 确保通知可见
+                notification.style.display = 'block';
+                notification.style.opacity = '1';
+                notification.style.transform = 'translateX(0)';
+
+                // 自动移除通知（5秒后）
+                setTimeout(() => {
+                    if (notification.parentElement) {
+                        notification.style.animation = 'slideOut 0.3s ease-in forwards';
+                        setTimeout(() => {
+                            if (notification.parentElement) {
+                                notification.remove();
+                            }
+                        }, 300);
+                    }
+                }, 5000);
+            }
+        }
+
+        // 显示任务完成提示
+        function showMissionCompleteNotification(studentName, mission) {
+            const notification = document.createElement('div');
+            notification.className = 'achievement-notification mission-complete';
+            notification.innerHTML = `
+                <div class="notification-header">
+                    <div class="notification-title">✅ ${studentName} 完成任务！</div>
+                    <button class="notification-close" onclick="this.parentElement.parentElement.remove()">×</button>
+                </div>
+                <div class="notification-content">
+                    <div class="achievement-item mission-complete">
+                        <div class="achievement-icon">${mission.icon}</div>
+                        <div class="achievement-content">
+                            <div class="achievement-title">${mission.name}</div>
+                            <div class="achievement-desc">获得 ${mission.reward} EXP</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const container = document.getElementById('achievementNotificationContainer');
+            if (container) {
+                container.appendChild(notification);
+                
+                // 确保通知可见
+                notification.style.display = 'block';
+                notification.style.opacity = '1';
+                notification.style.transform = 'translateX(0)';
+
+                // 自动移除通知（4秒后）
+                setTimeout(() => {
+                    if (notification.parentElement) {
+                        notification.style.animation = 'slideOut 0.3s ease-in forwards';
+                        setTimeout(() => {
+                            if (notification.parentElement) {
+                                notification.remove();
+                            }
+                        }, 300);
+                    }
+                }, 4000);
+            }
+        }
+
+        function addExp(studentName, exp) {
+            if (!playerExp[studentName]) playerExp[studentName] = 0;
+            if (!playerLevel[studentName]) playerLevel[studentName] = 1;
+            
+            playerExp[studentName] += exp;
+            
+            // 显示经验值获得提示
+            showExpNotification(studentName, exp);
+            
+            // 检查是否升级
+            const currentLevel = LEVELS.find(l => l.minScore <= playerExp[studentName] && 
+                (!LEVELS.find(l2 => l2.minScore > l.minScore && l2.minScore <= playerExp[studentName])));
+            
+            if (currentLevel && currentLevel.minScore > LEVELS[playerLevel[studentName] - 1]?.minScore) {
+                playerLevel[studentName] = LEVELS.indexOf(currentLevel) + 1;
+                showLevelUpNotification(studentName, currentLevel);
+            }
+            
+            savePlayerData();
+            updateExpDisplay(studentName);
+        }
+
+        function updateExpDisplay(studentName) {
+            if (!studentName) return;
+            
+            const exp = playerExp[studentName] || 0;
+            const level = playerLevel[studentName] || 1;
+            const currentLevelData = LEVELS[level - 1] || LEVELS[0];
+            const nextLevelData = LEVELS[level] || null;
+            
+            document.getElementById('currentLevel').textContent = currentLevelData.name + ' ' + currentLevelData.icon;
+            document.getElementById('currentExp').textContent = exp;
+            
+            if (nextLevelData) {
+                const progress = ((exp - currentLevelData.minScore) / (nextLevelData.minScore - currentLevelData.minScore)) * 100;
+                document.getElementById('expProgressBar').style.width = Math.max(0, Math.min(100, progress)) + '%';
+                document.getElementById('expToNext').textContent = nextLevelData.minScore - exp;
+            } else {
+                document.getElementById('expProgressBar').style.width = '100%';
+                document.getElementById('expToNext').textContent = '0';
+            }
+        }
+
+        function showLevelUpNotification(studentName, levelData) {
+            // 创建升级通知
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white; padding: 30px; border-radius: 15px; text-align: center;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.3); z-index: 1000;
+                animation: levelUpPulse 0.6s ease-out;
+            `;
+            notification.innerHTML = `
+                <div style="font-size: 24px; margin-bottom: 10px;">🎉 恭喜升级！</div>
+                <div style="font-size: 18px; margin-bottom: 5px;">${studentName}</div>
+                <div style="font-size: 20px; color: #ffd700;">${levelData.icon} ${levelData.name}</div>
+            `;
+            
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 3000);
+        }
+
+        // 每日任务系统
+        function initDailyMissions(studentName) {
+            const today = new Date().toDateString();
+            if (!dailyMissions[studentName]) dailyMissions[studentName] = {};
+            if (!dailyMissions[studentName][today]) {
+                dailyMissions[studentName][today] = {};
+                Object.keys(DAILY_MISSIONS).forEach(missionId => {
+                    dailyMissions[studentName][today][missionId] = { progress: 0, completed: false };
+                });
+            }
+        }
+
+        function updateDailyMissions(studentName, missionType, value = 1) {
+            initDailyMissions(studentName);
+            const today = new Date().toDateString();
+            const missions = dailyMissions[studentName][today];
+            
+            if (missions[missionType] && !missions[missionType].completed) {
+                missions[missionType].progress += value;
+                const mission = DAILY_MISSIONS[missionType];
+                
+                if (missions[missionType].progress >= mission.target) {
+                    missions[missionType].completed = true;
+                    addExp(studentName, mission.reward);
+                    showMissionCompleteNotification(studentName, mission);
+                }
+            }
+            
+            saveDailyMissions();
+            updateMissionsDisplay(studentName);
+        }
+
+        function showMissionCompleteNotification(studentName, mission) {
+            // 使用新的页面内通知系统，删除旧的实现
+        }
+
+        function updateMissionsDisplay(studentName) {
+            if (!studentName) return;
+            
+            initDailyMissions(studentName);
+            const today = new Date().toDateString();
+            const missions = dailyMissions[studentName][today];
+            
+            const missionsContainer = document.getElementById('dailyMissions');
+            missionsContainer.innerHTML = Object.entries(DAILY_MISSIONS).map(([missionId, mission]) => {
+                const progress = missions[missionId] || { progress: 0, completed: false };
+                const percentage = Math.min(100, (progress.progress / mission.target) * 100);
+                
+                return `
+                    <div class="mission-card" style="background:#1a2440;border:1px solid #2b3a63;border-radius:8px;padding:12px;${progress.completed ? 'opacity:0.7;' : ''}">
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                            <span style="font-size:20px">${mission.icon}</span>
+                            <div>
+                                <div style="font-weight:bold;color:${progress.completed ? '#4CAF50' : 'white'}">${mission.name}</div>
+                                <div style="font-size:12px;color:#9fb0d0">${mission.desc}</div>
+                            </div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                            <span style="font-size:12px">${progress.progress}/${mission.target}</span>
+                            <span style="font-size:12px;color:var(--acc)">+${mission.reward} EXP</span>
+                        </div>
+                        <div style="background:#121a2c;border-radius:4px;height:6px;overflow:hidden">
+                            <div style="background:${progress.completed ? '#4CAF50' : 'var(--acc)'};height:100%;width:${percentage}%;transition:width 0.3s"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 保存和加载新数据
+        function savePlayerData() {
+            localStorage.setItem('spell_player_data', JSON.stringify({
+                playerExp,
+                playerLevel,
+                lastLoginDate,
+                currentStreak,
+                maxStreak,
+                todayAnswered,
+                weekAnswered
+            }));
+        }
+
+        function loadPlayerData() {
+            try {
+                const data = JSON.parse(localStorage.getItem('spell_player_data') || '{}');
+                if (data.playerExp) playerExp = data.playerExp;
+                if (data.playerLevel) playerLevel = data.playerLevel;
+                if (data.lastLoginDate) lastLoginDate = data.lastLoginDate;
+                if (data.currentStreak) currentStreak = data.currentStreak;
+                if (data.maxStreak) maxStreak = data.maxStreak;
+                if (data.todayAnswered) todayAnswered = data.todayAnswered;
+                if (data.weekAnswered) weekAnswered = data.weekAnswered;
+            } catch {}
+        }
+
+        function saveDailyMissions() {
+            localStorage.setItem('spell_daily_missions', JSON.stringify(dailyMissions));
+        }
+
+        function loadDailyMissions() {
+            try {
+                const data = JSON.parse(localStorage.getItem('spell_daily_missions') || '{}');
+                dailyMissions = data;
+            } catch {}
+        }
+
+        function getStudentLevel(studentName) {
+            const studentData = rankings[studentName];
+            if (!studentData) return LEVELS[0];
+            const score = studentData.score || 0;
+            for (let i = LEVELS.length - 1; i >= 0; i--) {
+                if (score >= LEVELS[i].minScore) return LEVELS[i];
+            }
+            return LEVELS[0];
+        }
+
+        // 重新验证所有徽章，移除不满足条件的徽章
+        function revalidateAllBadges() {
+            Object.keys(studentBadges).forEach(studentName => {
+                const validBadges = [];
+                const currentBadges = studentBadges[studentName] || [];
+                
+                currentBadges.forEach(badgeId => {
+                    if (isBadgeEarned(studentName, badgeId)) {
+                        validBadges.push(badgeId);
+                    }
+                });
+                
+                studentBadges[studentName] = validBadges;
+            });
+            saveAchievements();
+            updateLeaderboard();
+        }
+
+        // 检查单个徽章是否满足条件
+        function isBadgeEarned(studentName, badgeId) {
+            const studentData = rankings[studentName];
+            const badge = BADGES[badgeId];
+            if (!studentData || !badge) return false;
+
+            let earned = false;
+
+            switch (badge.type) {
+                case 'correct':
+                    earned = studentData.correct >= badge.requirement;
+                    break;
+                case 'score':
+                    earned = studentData.score >= badge.requirement;
+                    break;
+                case 'accuracy':
+                    const accuracy = studentData.total > 0 ? (studentData.correct / studentData.total) * 100 : 0;
+                    earned = accuracy >= badge.requirement;
+                    // 检查额外条件
+                    if (earned && badge.minAnswers) {
+                        earned = studentData.total >= badge.minAnswers;
+                    }
+                    break;
+                case 'speed':
+                    const studentAnswers = answerHistory.filter(h => h.student === studentName && h.correct);
+                    if (badge.requirement <= 3) {
+                        // 极速类徽章需要连续快速答题
+                        const recentAnswers = studentAnswers.slice(-badge.minCount || 5);
+                        earned = recentAnswers.length >= (badge.minCount || 5) && 
+                                recentAnswers.every(h => h.timeUsed <= badge.requirement);
+                    } else {
+                        // 普通速度徽章
+                        earned = studentAnswers.some(h => h.timeUsed <= badge.requirement);
+                    }
+                    break;
+                case 'streak':
+                    earned = getMaxStreak(studentName) >= badge.requirement;
+                    break;
+                case 'combo':
+                    // 组合条件徽章
+                    earned = true;
+                    if (badge.minScore && studentData.score < badge.minScore) earned = false;
+                    if (badge.minCorrect && studentData.correct < badge.minCorrect) earned = false;
+                    if (badge.minAccuracy) {
+                        const accuracy = studentData.total > 0 ? (studentData.correct / studentData.total) * 100 : 0;
+                        if (accuracy < badge.minAccuracy) earned = false;
+                    }
+                    if (badge.minStreak && getMaxStreak(studentName) < badge.minStreak) earned = false;
+                    break;
+                case 'dailyCount':
+                    // 每日答题数徽章
+                    const todayAnswers = answerHistory.filter(h => {
+                        if (h.student !== studentName) return false;
+                        const today = new Date().toDateString();
+                        return new Date(h.timestamp).toDateString() === today;
+                    });
+                    earned = todayAnswers.length >= badge.requirement;
+                    break;
+                case 'avgSpeed':
+                    // 平均速度徽章
+                    const recentAnswers = answerHistory
+                        .filter(h => h.student === studentName && h.correct)
+                        .slice(-(badge.count || 10));
+                    if (recentAnswers.length >= (badge.count || 10)) {
+                        const avgTime = recentAnswers.reduce((sum, h) => sum + h.timeUsed, 0) / recentAnswers.length;
+                        earned = avgTime <= badge.requirement;
+                    }
+                    break;
+                case 'consistentAccuracy':
+                    // 连续准确率徽章
+                    const consecutiveAnswers = answerHistory
+                        .filter(h => h.student === studentName)
+                        .slice(-(badge.count || 50));
+                    if (consecutiveAnswers.length >= (badge.count || 50)) {
+                        const correctCount = consecutiveAnswers.filter(h => h.correct).length;
+                        const accuracy = (correctCount / consecutiveAnswers.length) * 100;
+                        earned = accuracy >= badge.requirement;
+                    }
+                    break;
+                case 'time':
+                    // 时间相关徽章
+                    const timeAnswers = answerHistory.filter(h => {
+                        if (h.student !== studentName) return false;
+                        const hour = new Date(h.timestamp).getHours();
+                        return hour === badge.requirement;
+                    });
+                    earned = timeAnswers.filter(h => h.correct).length >= (badge.minCorrect || 1);
+                    break;
+                case 'weekend':
+                    // 周末徽章
+                    const weekendAnswers = answerHistory.filter(h => {
+                        if (h.student !== studentName) return false;
+                        const day = new Date(h.timestamp).getDay();
+                        return day === 0 || day === 6; // 周日或周六
+                    });
+                    earned = weekendAnswers.filter(h => h.correct).length >= (badge.minCorrect || 1);
+                    break;
+                case 'social':
+                    // 社交徽章
+                    earned = studentData.score >= (badge.minScore || 0);
+                    break;
+                case 'endurance':
+                    // 耐力徽章
+                    earned = true;
+                    if ((badge.minAnswers || 0) > 0 && studentData.total < badge.minAnswers) earned = false;
+                    if ((badge.minTotal || 0) > 0 && studentData.total < badge.minTotal) earned = false;
+                    if ((badge.minCorrect || 0) > 0 && studentData.correct < badge.minCorrect) earned = false;
+                    if ((badge.minAccuracy || 0) > 0) {
+                        const accuracy = studentData.total > 0 ? (studentData.correct / studentData.total) * 100 : 0;
+                        if (accuracy < badge.minAccuracy) earned = false;
+                    }
+                    break;
+                case 'marathon':
+                    // 马拉松徽章
+                    const sessions = getAnswerSessions(studentName);
+                    earned = sessions >= badge.requirement;
+                    if ((badge.minAnswers || 0) > 0 && studentData.total < badge.minAnswers) earned = false;
+                    if ((badge.minTotal || 0) > 0 && studentData.total < badge.minTotal) earned = false;
+                    if ((badge.minCorrect || 0) > 0 && studentData.correct < badge.minCorrect) earned = false;
+                    if ((badge.minAccuracy || 0) > 0) {
+                        const accuracy = studentData.total > 0 ? (studentData.correct / studentData.total) * 100 : 0;
+                        if (accuracy < badge.minAccuracy) earned = false;
+                    }
+                    break;
+            }
+
+            return earned;
+        }
+
+        function checkBadges(studentName) {
+            const studentData = rankings[studentName];
+            if (!studentData) return [];
+            const newBadges = [];
+            const currentBadges = studentBadges[studentName] || [];
+
+            Object.entries(BADGES).forEach(([badgeId, badge]) => {
+                if (currentBadges.includes(badgeId)) return;
+                let earned = false;
+
+                switch (badge.type) {
+                    case 'correct':
+                        earned = studentData.correct >= badge.requirement;
+                        break;
+                    case 'score':
+                        earned = studentData.score >= badge.requirement;
+                        break;
+                    case 'accuracy':
+                        const accuracy = studentData.total > 0 ? (studentData.correct / studentData.total) * 100 : 0;
+                        earned = accuracy >= badge.requirement;
+                        // 检查额外条件
+                        if (earned && badge.minAnswers) {
+                            earned = studentData.total >= badge.minAnswers;
+                        }
+                        break;
+                    case 'speed':
+                        const studentAnswers = answerHistory.filter(h => h.student === studentName && h.correct);
+                        if (badge.requirement <= 3) {
+                            // 极速类徽章需要连续快速答题
+                            const recentAnswers = studentAnswers.slice(-badge.minCount || 5);
+                            earned = recentAnswers.length >= (badge.minCount || 5) && 
+                                    recentAnswers.every(h => h.timeUsed <= badge.requirement);
+                        } else {
+                            // 普通速度徽章
+                            const recentAnswers = studentAnswers.slice(-10);
+                            earned = recentAnswers.some(h => h.timeUsed <= badge.requirement);
+                        }
+                        break;
+                    case 'streak':
+                        const streak = getMaxStreak(studentName);
+                        earned = streak >= badge.requirement;
+                        break;
+                    case 'combo':
+                        // 组合条件徽章
+                        earned = true;
+                        if (badge.minCorrect && studentData.correct < badge.minCorrect) earned = false;
+                        if (badge.minScore && studentData.score < badge.minScore) earned = false;
+                        if (badge.minAccuracy) {
+                            const acc = studentData.total > 0 ? (studentData.correct / studentData.total) * 100 : 0;
+                            if (acc < badge.minAccuracy) earned = false;
+                        }
+                        if (badge.minStreak) {
+                            const str = getMaxStreak(studentName);
+                            if (str < badge.minStreak) earned = false;
+                        }
+                        if (badge.minTotal && studentData.total < badge.minTotal) earned = false;
+                        break;
+                    case 'endurance':
+                        // 持久力徽章 - 检查连续答题时间
+                        const allAnswers = answerHistory.filter(h => h.student === studentName);
+                        if (allAnswers.length >= (badge.minAnswers || 0)) {
+                            const sessions = getAnswerSessions(studentName);
+                            const longestSession = Math.max(...sessions.map(s => s.duration));
+                            earned = longestSession >= badge.requirement * 60000; // 转换为毫秒
+                        }
+                        break;
+                    case 'marathon':
+                        // 马拉松徽章 - 检查总答题数和正确率
+                        earned = studentData.total >= (badge.minTotal || 0) && 
+                                studentData.correct >= (badge.minCorrect || 0) &&
+                                (studentData.total > 0 ? (studentData.correct / studentData.total) >= ((badge.minAccuracy || 0) / 100) : false);
+                        break;
+                    case 'dailyCount':
+                        // 单日答题数徽章
+                        const today = new Date().toDateString();
+                        const todayAnswers = answerHistory.filter(h => 
+                            h.student === studentName && 
+                            new Date(h.timestamp).toDateString() === today
+                        );
+                        earned = todayAnswers.length >= badge.requirement;
+                        break;
+                    case 'avgSpeed':
+                        // 平均速度徽章
+                        const recentAnswers = answerHistory
+                            .filter(h => h.student === studentName && h.correct)
+                            .slice(-(badge.count || 10));
+                        if (recentAnswers.length >= (badge.count || 10)) {
+                            const avgTime = recentAnswers.reduce((sum, h) => sum + h.timeUsed, 0) / recentAnswers.length;
+                            earned = avgTime <= badge.requirement;
+                        }
+                        break;
+                    case 'consistentAccuracy':
+                        // 连续准确率徽章
+                        const consecutiveAnswers = answerHistory
+                            .filter(h => h.student === studentName)
+                            .slice(-(badge.count || 50));
+                        if (consecutiveAnswers.length >= (badge.count || 50)) {
+                            const correctCount = consecutiveAnswers.filter(h => h.correct).length;
+                            const accuracy = (correctCount / consecutiveAnswers.length) * 100;
+                            earned = accuracy >= badge.requirement;
+                        }
+                        break;
+                    case 'time':
+                        // 时间相关徽章
+                        const timeAnswers = answerHistory.filter(h => {
+                            if (h.student !== studentName) return false;
+                            const hour = new Date(h.timestamp).getHours();
+                            return hour === badge.requirement;
+                        });
+                        earned = timeAnswers.filter(h => h.correct).length >= (badge.minCorrect || 1);
+                        break;
+                    case 'weekend':
+                        // 周末徽章
+                        const weekendAnswers = answerHistory.filter(h => {
+                            if (h.student !== studentName) return false;
+                            const day = new Date(h.timestamp).getDay();
+                            return day === 0 || day === 6; // 周日或周六
+                        });
+                        earned = weekendAnswers.filter(h => h.correct).length >= (badge.minCorrect || 1);
+                        break;
+                    case 'social':
+                        // 社交徽章
+                        earned = studentData.score >= (badge.minScore || 0);
+                        break;
+                }
+
+                if (earned) {
+                    newBadges.push(badgeId);
+                    if (!studentBadges[studentName]) studentBadges[studentName] = [];
+                    studentBadges[studentName].push(badgeId);
+                    // 记录徽章获取时间
+                    if (!studentBadgeTimes[studentName]) studentBadgeTimes[studentName] = {};
+                    studentBadgeTimes[studentName][badgeId] = Date.now();
+                }
+            });
+
+            return newBadges;
+        }
+
+        function getMaxStreak(studentName) {
+            const studentAnswers = answerHistory
+                .filter(h => h.student === studentName)
+                .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            
+            let maxStreak = 0;
+            let currentStreak = 0;
+            
+            studentAnswers.forEach(answer => {
+                if (answer.correct) {
+                    currentStreak++;
+                } else {
+                    maxStreak = Math.max(maxStreak, currentStreak);
+                    currentStreak = 0;
+                }
+            });
+            
+            return Math.max(maxStreak, currentStreak);
+        }
+
+        function getAnswerSessions(studentName) {
+            const studentAnswers = answerHistory
+                .filter(h => h.student === studentName)
+                .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            
+            if (studentAnswers.length === 0) return [];
+            
+            const sessions = [];
+            let currentSession = {
+                start: new Date(studentAnswers[0].timestamp),
+                end: new Date(studentAnswers[0].timestamp),
+                answers: 1
+            };
+            
+            for (let i = 1; i < studentAnswers.length; i++) {
+                const currentTime = new Date(studentAnswers[i].timestamp);
+                const timeDiff = currentTime - new Date(studentAnswers[i-1].timestamp);
+                
+                // 如果间隔超过5分钟，认为是新的答题会话
+                if (timeDiff > 5 * 60 * 1000) {
+                    currentSession.end = new Date(studentAnswers[i-1].timestamp);
+                    currentSession.duration = currentSession.end - currentSession.start;
+                    sessions.push(currentSession);
+                    
+                    currentSession = {
+                        start: currentTime,
+                        end: currentTime,
+                        answers: 1
+                    };
+                } else {
+                    currentSession.end = currentTime;
+                    currentSession.answers++;
+                }
+            }
+            
+            // 添加最后一个会话
+            currentSession.duration = currentSession.end - currentSession.start;
+            sessions.push(currentSession);
+            
+            return sessions;
+        }
+
+        function checkTitles(studentName) {
+            const studentData = rankings[studentName];
+            if (!studentData) return [];
+            const newTitles = [];
+            const currentTitles = studentTitles[studentName] || [];
+            const studentBadgeList = studentBadges[studentName] || [];
+
+            Object.entries(TITLES).forEach(([titleId, title]) => {
+                if (currentTitles.includes(titleId)) return;
+                let earned = false;
+
+                if (title.requirement.badges) {
+                    earned = title.requirement.badges.every(badgeId => studentBadgeList.includes(badgeId));
+                }
+
+                if (title.requirement.score && studentData.score < title.requirement.score) earned = false;
+                if (title.requirement.accuracy) {
+                    const accuracy = studentData.total > 0 ? (studentData.correct / studentData.total) * 100 : 0;
+                    if (accuracy < title.requirement.accuracy) earned = false;
+                }
+
+                if (earned) {
+                    newTitles.push(titleId);
+                    if (!studentTitles[studentName]) studentTitles[studentName] = [];
+                    studentTitles[studentName].push(titleId);
+                }
+            });
+
+            return newTitles;
+        }
+
+        function showAchievementNotification(studentName, newBadges, newTitles, levelUp) {
+            if (newBadges.length === 0 && newTitles.length === 0 && !levelUp) return;
+
+            // 创建通知内容
+            let notificationContent = '';
+            
+            if (levelUp) {
+                notificationContent += `
+                    <div class="achievement-item level-up">
+                        <div class="achievement-icon">${levelUp.icon}</div>
+                        <div class="achievement-content">
+                            <div class="achievement-title">等级提升！</div>
+                            <div class="achievement-desc">${levelUp.name}</div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            newBadges.forEach(badgeId => {
+                const badge = BADGES[badgeId];
+                notificationContent += `
+                    <div class="achievement-item badge-earned">
+                        <div class="achievement-icon">${badge.icon}</div>
+                        <div class="achievement-content">
+                            <div class="achievement-title">获得徽章：${badge.name}</div>
+                            <div class="achievement-desc">${badge.desc}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            newTitles.forEach(titleId => {
+                const title = TITLES[titleId];
+                notificationContent += `
+                    <div class="achievement-item title-earned">
+                        <div class="achievement-icon">${title.icon}</div>
+                        <div class="achievement-content">
+                            <div class="achievement-title">获得称号：${title.name}</div>
+                            <div class="achievement-desc">${title.desc}</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // 创建通知元素
+            const notification = document.createElement('div');
+            notification.className = 'achievement-notification';
+            notification.innerHTML = `
+                <div class="notification-header">
+                    <div class="notification-title">🎉 ${studentName} 获得新成就！</div>
+                    <button class="notification-close" onclick="this.parentElement.parentElement.remove()">×</button>
+                </div>
+                <div class="notification-content">
+                    ${notificationContent}
+                </div>
+            `;
+
+            // 添加到通知容器
+            const container = document.getElementById('achievementNotificationContainer');
+            if (container) {
+                container.appendChild(notification);
+                
+                // 确保通知可见
+                notification.style.display = 'block';
+                notification.style.opacity = '1';
+                notification.style.transform = 'translateX(0)';
+
+                // 自动移除通知（5秒后）
+                setTimeout(() => {
+                    if (notification.parentElement) {
+                        notification.style.animation = 'slideOut 0.3s ease-in forwards';
+                        setTimeout(() => {
+                            if (notification.parentElement) {
+                                notification.remove();
+                            }
+                        }, 300);
+                    }
+                }, 5000);
+            }
+        }
+
+        function updateAchievements(studentName) {
+            const oldLevel = studentLevels[studentName] || LEVELS[0];
+            const newLevel = getStudentLevel(studentName);
+            const levelUp = newLevel.minScore > oldLevel.minScore ? newLevel : null;
+            
+            if (levelUp) studentLevels[studentName] = newLevel;
+            
+            const newBadges = checkBadges(studentName);
+            const newTitles = checkTitles(studentName);
+            
+            if (newBadges.length > 0 || newTitles.length > 0 || levelUp) {
+                showAchievementNotification(studentName, newBadges, newTitles, levelUp);
+                saveAchievements();
+            }
+        }
+
+        function loadStat() {
+            try {
+                const s = JSON.parse(localStorage.getItem('spell_stat') || '{}');
+                if (typeof s.t === 'number') stat = s;
+                updateStat();
+            } catch {}
+        }
+
+        // 数据存储和加载函数
+        function saveLib() {
+            localStorage.setItem('alpha_LIB', JSON.stringify(LIB));
+            flash('#saveLib');
+        }
+
+        function loadLib() {
+            try {
+                const raw = localStorage.getItem('alpha_LIB');
+                if (raw) {
+                    const s = JSON.parse(raw) || [];
+                    if (Array.isArray(s)) LIB = s;
+                }
+            } catch {}
+            count.textContent = Array.isArray(LIB) ? LIB.length : 0;
+            loadInfo.textContent = '词库已加载 ' + count.textContent + ' 条';
+        }
+
+        function saveStudents() {
+            localStorage.setItem('alpha_STUDENTS', JSON.stringify(STUDENTS));
+            flash('#saveStudents');
+        }
+
+        function loadStudents() {
+            try {
+                const raw = localStorage.getItem('alpha_STUDENTS');
+                if (raw) {
+                    const s = JSON.parse(raw) || [];
+                    if (Array.isArray(s)) STUDENTS = s;
+                }
+            } catch {}
+            studentCount.textContent = Array.isArray(STUDENTS) ? STUDENTS.length : 0;
+        }
+
+        function saveRankings() {
+            localStorage.setItem('spell_rankings', JSON.stringify(rankings));
+        }
+
+        function loadRankings() {
+            try {
+                const r = JSON.parse(localStorage.getItem('spell_rankings') || '{}');
+                if (typeof r === 'object') rankings = r;
+                updateLeaderboard();
+            } catch {}
+        }
+
+        function saveAnswerHistory() {
+            localStorage.setItem('spell_answer_history', JSON.stringify(answerHistory));
+        }
+
+        function loadAnswerHistory() {
+            try {
+                const h = JSON.parse(localStorage.getItem('spell_answer_history') || '[]');
+                if (Array.isArray(h)) answerHistory = h;
+            } catch {}
+        }
+
+        let studentJoinTime = {};
+
+        function savePickCounts() {
+            localStorage.setItem('spell_pick_counts', JSON.stringify({
+                wordPickCount,
+                studentPickCount,
+                studentLastPickTime,
+                studentJoinTime
+            }));
+        }
+
+        function loadPickCounts() {
+            try {
+                const data = JSON.parse(localStorage.getItem('spell_pick_counts') || '{}');
+                if (data.wordPickCount && typeof data.wordPickCount === 'object') wordPickCount = data.wordPickCount;
+                if (data.studentPickCount && typeof data.studentPickCount === 'object') studentPickCount = data.studentPickCount;
+                if (data.studentLastPickTime && typeof data.studentLastPickTime === 'object') studentLastPickTime = data.studentLastPickTime;
+                if (data.studentJoinTime && typeof data.studentJoinTime === 'object') studentJoinTime = data.studentJoinTime;
+            } catch {}
+        }
+
+        function flash(sel) {
+            const el = document.querySelector(sel);
+            el.style.transform = 'scale(.97)';
+            setTimeout(() => el.style.transform = 'scale(1)', 120);
+        }
+
+        function rand(arr) {
+            return Math.floor(Math.random() * arr.length);
+        }
+
+        // —— 更稳的抽人算法参数 ——
+        const WEIGHT_CONF = { base: 1.0, alpha: 0.3, beta: 2.0, gamma: 60, avgCycleSec: 15 };
+
+        function getStudentWeight(name, nowTs) {
+            const now = nowTs || Date.now();
+            const pickCount = studentPickCount[name] || 0;
+            if (!studentJoinTime[name]) studentJoinTime[name] = now;
+            const lastPick = studentLastPickTime[name] || 0;
+            const ref = lastPick || studentJoinTime[name];
+            const sinceSec = Math.max(0, (now - ref) / 1000);
+            const cooldownFactor = Math.min(WEIGHT_CONF.beta, Math.log(1 + sinceSec / WEIGHT_CONF.gamma));
+            const weight = (WEIGHT_CONF.base / (1 + pickCount * WEIGHT_CONF.alpha)) * (1 + cooldownFactor);
+            return Math.max(0.001, weight);
+        }
+
+        // 权重抽取函数 - Anti-重复 + 冷却期
+        function weightedRand(students) {
+            if (students.length === 0) return -1;
+            if (students.length === 1) return 0;
+            const now = Date.now();
+            const weights = students.map(s => getStudentWeight(s, now));
+            // 持久化可能新增的加入时间
+            savePickCounts();
+
+            // 计算累积权重
+            const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+            let random = Math.random() * totalWeight;
+            
+            for (let i = 0; i < weights.length; i++) {
+                random -= weights[i];
+                if (random <= 0) {
+                    return i;
+                }
+            }
+            
+            return students.length - 1; // 备用返回最后一个
+        }
+
+        // XLSX 库加载函数
+        function ensureXLSX() {
+            return new Promise((resolve, reject) => {
+                if (window.XLSX) {
+                    resolve();
+                    return;
+                }
+                const s = document.createElement('script');
+                s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+                s.onload = () => resolve();
+                s.onerror = () => reject(new Error('无法加载 XLSX 库'));
+                document.head.appendChild(s);
+            });
+        }
+
+        // 文件上传事件绑定
+        file.onchange = async () => {
+            const f = file.files[0];
+            if (!f) return;
+            
+            loadInfo.textContent = '正在解析词库...';
+            try {
+                await ensureXLSX();
+                const buf = await f.arrayBuffer();
+                const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+                const ws = wb.Sheets[wb.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+                
+                const out = [];
+                for (const row of rows) {
+                    if (!row) continue;
+                    const en = String(row[0] || '').trim();
+                    const cn = String(row[1] || '').trim();
+                    if (en) out.push({ en, cn });
+                }
+                
+                LIB = out;
+                count.textContent = LIB.length;
+                saveLib();
+                loadInfo.textContent = '词库已加载 ' + LIB.length + ' 条';
+            } catch (e) {
+                console.error(e);
+                loadInfo.textContent = '解析词库失败';
+                alert(e.message || String(e));
+            }
+        };
+
+        studentFile.onchange = async () => {
+            const f = studentFile.files[0];
+            if (!f) return;
+            
+            loadInfo.textContent = '正在解析学生名单...';
+            try {
+                await ensureXLSX();
+                const buf = await f.arrayBuffer();
+                const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+                const ws = wb.Sheets[wb.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+                
+                const names = [];
+                for (const row of rows) {
+                    if (!row) continue;
+                    const a = String(row[0] || '').trim();
+                    const b = String(row[1] || '').trim();
+                    const name = b || a;
+                    if (name) names.push(name);
+                }
+                
+                STUDENTS = names;
+                studentCount.textContent = STUDENTS.length;
+                saveStudents();
+                loadInfo.textContent = '学生名单已加载 ' + STUDENTS.length + ' 人';
+                refreshAchievementPanel();
+            } catch (e) {
+                console.error(e);
+                loadInfo.textContent = '解析学生名单失败';
+                alert(e.message || String(e));
+            }
+        };
+
+        // 计时器功能
+        function startTimer() {
+            let timeLeft = Math.max(10, Math.min(120, Number(document.getElementById('timerSeconds').value) || 15));
+            timer.textContent = timeLeft;
+            timer.style.display = 'block';
+            startTime = Date.now();
+            autoTimeoutHandled = false;
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timer.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timer.style.color = 'var(--bad)';
+                    if (!autoTimeoutHandled) {
+                        autoTimeoutHandled = true;
+                        try { playTone(220, 180); } catch (e) {}
+                        setTimeout(() => { try { wrongBtn.onclick(); } catch (e) {} }, 200);
+                    }
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            timer.style.display = 'none';
+            timer.style.color = 'var(--warn)';
+        }
+
+        function calculateScore(timeUsed) {
+            const maxTime = 15;
+            const minScore = 10;
+            const maxScore = 100;
+            
+            if (timeUsed >= maxTime) return minScore;
+            return Math.round(maxScore - (timeUsed / maxTime) * (maxScore - minScore));
+        }
+
+        // 排行榜更新
+        function updateLeaderboard() {
+            const sorted = Object.entries(rankings).sort((a, b) => b[1].score - a[1].score);
+            
+            leaderboard.innerHTML = sorted.length ? sorted.map((item, i) => {
+                const studentName = item[0];
+                const studentData = item[1];
+                const level = getStudentLevel(studentName);
+                const badges = studentBadges[studentName] || [];
+                const titles = studentTitles[studentName] || [];
+                const highestTitle = titles.length > 0 ? TITLES[titles[titles.length - 1]] : null;
+                
+                const owned = (studentOwnedRewards && studentOwnedRewards[studentName]) || [];
+                const nameDecorClass = owned.includes('vf_frame_basic') ? 'frame-basic' : '';
+                const extraTags = [
+                    owned.includes('vf_title_pioneer') ? `<span style="background:#2a3b6e;padding:2px 6px;border-radius:4px;font-size:12px">🎯 拼写先锋</span>` : '',
+                    owned.includes('vf_badge_spell') ? `<span style="background:#1c6d46;padding:2px 6px;border-radius:4px;font-size:12px">🛡️ 听写达人</span>` : ''
+                ].filter(Boolean).join('');
+                
+                return `<div class="rank-item" style="flex-direction:column;align-items:flex-start;padding:10px">
+                    <div style="display:flex;justify-content:space-between;width:100%;align-items:center">
+                        <div style="display:flex;align-items:center;gap:8px">
+                            <span class="rank-num">${i + 1}</span>
+                            <span class="rank-name ${nameDecorClass}">${studentName}</span>
+                            <span style="color:${level.color};font-weight:600">${level.icon} ${level.name}</span>
+                        </div>
+                        <span class="rank-score">${studentData.score}分</span>
+                    </div>
+                    <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap">
+                        ${badges.length > 0 ? `<span style="background:#1a2440;padding:2px 6px;border-radius:4px;font-size:12px">🏅 ${badges.length}个徽章</span>` : ''}
+                        ${highestTitle ? `<span style="background:#2a1a40;padding:2px 6px;border-radius:4px;font-size:12px">${highestTitle.icon} ${highestTitle.name}</span>` : ''}
+                        <span style="background:#1a2440;padding:2px 6px;border-radius:4px;font-size:12px">正确率: ${studentData.total ? (studentData.correct / studentData.total * 100).toFixed(1) : '0'}%</span>
+                        ${extraTags}
+                        <button class="ghost" data-history="${studentName}" style="font-size:12px;padding:2px 8px">历史</button>
+                    </div>
+                </div>`;
+            }).join('') : '<div class="hint" style="text-align:center">暂无数据</div>';
+
+            try {
+                leaderboard.querySelectorAll('button[data-history]').forEach(btn=>{
+                    btn.onclick = ()=>{ openStudentHistory(btn.getAttribute('data-history')); };
+                });
+            } catch (e) {}
+        }
+
+        function openStudentHistory(name) {
+            const recent = (answerHistory || []).filter(h=>h.student===name).slice(-50).reverse();
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;display:flex;align-items:center;justify-content:center';
+            const content = document.createElement('div');
+            content.style.cssText = 'background:var(--panel);border:1px solid #1e2a48;border-radius:12px;padding:16px;max-width:800px;width:90vw;color:var(--text)';
+            content.innerHTML = `<h3 style="margin-top:0;color:var(--acc)">📜 ${name} 的最近答题</h3>
+                <div style="max-height:60vh;overflow:auto">
+                    <div style="display:grid;grid-template-columns:1fr 80px 60px 60px 120px;gap:8px;padding:8px;background:#2a3b6e;font-weight:bold;font-size:12px">
+                        <span>词条</span><span>用时</span><span>结果</span><span>得分</span><span>时间</span>
+                    </div>
+                    ${recent.map(h=>`<div style="display:grid;grid-template-columns:1fr 80px 60px 60px 120px;gap:8px;padding:8px;border-top:1px solid #2b3a63;font-size:12px">
+                        <span>${h.word}</span><span>${Math.round(h.timeUsed)}s</span><span style="color:${h.correct?'#7bd389':'#ff6b6b'}">${h.correct?'✓':'✗'}</span><span>${h.score}</span><span class="hint">${new Date(h.timestamp).toLocaleString()}</span>
+                    </div>`).join('')}
+                </div>
+                <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="ghost" id="closeHistory">关闭</button></div>`;
+            modal.appendChild(content);
+            document.body.appendChild(modal);
+            document.getElementById('closeHistory').onclick = ()=>{ document.body.removeChild(modal); };
+            modal.onclick = (e)=>{ if (e.target===modal) document.body.removeChild(modal); };
+        }
+
+        function getRecentAnswers(mins) {
+            const now = Date.now();
+            const cutoff = now - Math.max(1, mins || 15) * 60 * 1000;
+            return (answerHistory || []).filter(h => new Date(h.timestamp).getTime() >= cutoff);
+        }
+
+        function updateActivityTop() {
+            const list = document.getElementById('activityTopList');
+            if (!list) return;
+            const recent = getRecentAnswers(15);
+            const map = {};
+            recent.forEach(h => { map[h.student] = (map[h.student] || 0) + 1; });
+            const sorted = Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,10);
+            list.innerHTML = sorted.length ? sorted.map((item, i) => {
+                const name = item[0];
+                const cnt = item[1];
+                const level = getStudentLevel(name);
+                return `<div class="rank-item" style="padding:8px">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <div style="display:flex;align-items:center;gap:8px"><span class="rank-num">${i+1}</span><span class="rank-name">${name}</span><span style="color:${level.color};font-weight:600">${level.icon} ${level.name}</span></div>
+                        <span class="hint">近15分钟：${cnt}</span>
+                    </div>
+                </div>`;
+            }).join('') : '<div class="hint" style="text-align:center">暂无活跃数据</div>';
+        }
+
+        function renderClassAccuracyCurve() {
+            const cvs = document.getElementById('classAccuracyCanvas');
+            if (!cvs) return;
+            const ctx = cvs.getContext('2d');
+            ctx.clearRect(0,0,cvs.width,cvs.height);
+            const recent = getRecentAnswers(15);
+            const buckets = [];
+            const now = Date.now();
+            for (let i=14;i>=0;i--) {
+                const start = now - (i+1)*60*1000;
+                const end = now - i*60*1000;
+                const arr = recent.filter(h=>{ const t=new Date(h.timestamp).getTime(); return t>=start && t<end; });
+                const tot = arr.length;
+                const cor = arr.filter(h=>h.correct).length;
+                buckets.push(tot? (cor/tot) : 0);
+            }
+            const w = cvs.width, h = cvs.height, n = buckets.length;
+            ctx.strokeStyle = '#79a8ff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let i=0;i<n;i++) {
+                const x = (i/(n-1))* (w-20) + 10;
+                const y = h - 10 - buckets[i]* (h-20);
+                if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+            }
+            ctx.stroke();
+            ctx.fillStyle = '#2b3a63';
+            ctx.font = '12px Segoe UI, Arial';
+            ctx.fillText('0%', 4, h-4);
+            ctx.fillText('100%', w-40, 12);
+        }
+
+        function renderActivityHeatmap() {
+            const box = document.getElementById('activityHeatmap');
+            if (!box) return;
+            const recent = getRecentAnswers(15);
+            const now = Date.now();
+            const bins = [];
+            for (let i=14;i>=0;i--) {
+                const start = now - (i+1)*60*1000;
+                const end = now - i*60*1000;
+                const c = recent.filter(h=>{ const t=new Date(h.timestamp).getTime(); return t>=start && t<end; }).length;
+                bins.push(c);
+            }
+            const max = Math.max(1, ...bins);
+            box.innerHTML = bins.map(v=>{
+                const p = v/max;
+                const col = `rgba(121,168,255,${0.15+0.7*p})`;
+                return `<div style="height:24px;border-radius:4px;background:${col}"></div>`;
+            }).join('');
+        }
+
+        // 成就面板刷新
+        function refreshAchievementPanel() {
+            const studentSelect = document.getElementById('studentSelect');
+            studentSelect.innerHTML = '<option value="">选择学生查看成就</option>';
+            STUDENTS.forEach(student => {
+                const option = document.createElement('option');
+                option.value = student;
+                option.textContent = student;
+                studentSelect.appendChild(option);
+            });
+        }
+
+        // 随机抽取功能
+        randomPick.onclick = () => {
+            if (!LIB.length) {
+                alert('请先上传词库');
+                return;
+            }
+            if (!STUDENTS.length) {
+                alert('请先导入学生名单');
+                return;
+            }
+
+            const wordRepeatLimit = Number(document.getElementById('wordRepeat').value) || 3;
+            const studentRepeatLimit = Number(document.getElementById('studentRepeat').value) || 3;
+
+            const availableWords = LIB.filter(word => (wordPickCount[word.en] || 0) < wordRepeatLimit);
+            const availableStudents = STUDENTS.filter(student => (studentPickCount[student] || 0) < studentRepeatLimit);
+
+            if (!availableWords.length) {
+                alert('所有题目都已达到重复次数上限！请重置记录或增加重复次数。');
+                return;
+            }
+            if (!availableStudents.length) {
+                alert('所有学生都已达到重复次数上限！请重置记录或增加重复次数。');
+                return;
+            }
+
+            stopTimer();
+            currentStudentData = availableStudents[weightedRand(availableStudents)];
+            cur = availableWords[rand(availableWords)];
+
+            wordPickCount[cur.en] = (wordPickCount[cur.en] || 0) + 1;
+            studentPickCount[currentStudentData] = (studentPickCount[currentStudentData] || 0) + 1;
+            studentLastPickTime[currentStudentData] = Date.now(); // 记录抽取时间
+            savePickCounts();
+
+            currentStudent.textContent = currentStudentData;
+            currentStudent.style.display = 'block';
+
+            // 应用已购头像框的华丽姓名样式到当前学生显示
+            currentStudent.classList.remove('frame-basic','frame-gold','frame-neon','frame-galaxy');
+            const ownedRewardsForPicked = (studentOwnedRewards && studentOwnedRewards[currentStudentData]) || [];
+            if (ownedRewardsForPicked.includes('vf_frame_basic')) {
+                currentStudent.classList.add('frame-basic');
+            }
+
+            // 抽到学生后渲染其徽章
+            renderPickedStudentBadges(currentStudentData);
+
+            // 同步积分中心选择为当前学生并刷新显示
+            const sel = document.getElementById('pointsStudentSelect');
+            if (sel) { sel.value = currentStudentData; }
+            renderPointsUI(currentStudentData);
+
+            const activeTab = document.querySelector('.tab.active').dataset.tab;
+            if (activeTab === 'lvl1') {
+                document.getElementById('big1').textContent = hintWord(cur.en, Number(document.getElementById('hintN').value) || 2);
+            } else if (activeTab === 'lvl2') {
+                document.getElementById('cn2').textContent = cur.cn || '(无释义)';
+            } else if (activeTab === 'lvl3') {
+                document.getElementById('mask3').textContent = cur.en.replace(/[A-Za-z]/g, '_');
+            }
+
+            correctBtn.style.display = 'inline-block';
+            wrongBtn.style.display = 'inline-block';
+            startTimer();
+            stat.t++;
+            updateStat();
+        };
+
+        // 正确/错误按钮事件
+        correctBtn.onclick = () => {
+            if (!currentStudentData || !cur) return;
+            
+            stopTimer();
+            const timeUsed = (Date.now() - startTime) / 1000;
+            try { playTone(880, 120); } catch (e) {}
+            try { flashControl('ok'); } catch (e) {}
+            const score = calculateScore(timeUsed);
+            
+            answerHistory.push({
+                student: currentStudentData,
+                word: cur.en,
+                meaning: cur.cn,
+                correct: true,
+                timeUsed: timeUsed,
+                score: score,
+                timestamp: new Date().toISOString(),
+                level: document.querySelector('.tab.active').dataset.tab
+            });
+            
+            if (!rankings[currentStudentData]) rankings[currentStudentData] = { score: 0, correct: 0, total: 0 };
+            rankings[currentStudentData].score += score;
+            rankings[currentStudentData].correct++;
+            rankings[currentStudentData].total++;
+
+            // 同步：将答题得分累积到积分余额（消费账户），消费不会影响排行榜分数
+            const balBefore = getStudentBalance(currentStudentData);
+            pointsBalance[currentStudentData] = (balBefore || 0) + score;
+            recordTransaction({
+                student: currentStudentData,
+                type: 'credit',
+                item_name: '答题得分',
+                cost_points: -score,
+                balance_before: balBefore,
+                balance_after: pointsBalance[currentStudentData],
+                status: 'confirmed'
+            });
+            savePointsData();
+            renderPointsUI(currentStudentData);
+
+            // 记录积分获取流水（答题得分与积分一致）
+            recordTransaction({
+                student: currentStudentData,
+                type: 'credit',
+                item_name: '答题得分',
+                cost_points: -score,
+                balance_before: rankings[currentStudentData].score - score,
+                balance_after: rankings[currentStudentData].score,
+                status: 'confirmed'
+            });
+            savePointsData();
+            renderPointsUI(currentStudentData);
+            
+            // 新增：更新每日任务和经验值系统
+            updateDailyMissions(currentStudentData, 'answer5');
+            updateDailyMissions(currentStudentData, 'answer10');
+            
+            // 检查快速答题
+            if (timeUsed <= 5) {
+                updateDailyMissions(currentStudentData, 'fastAnswer');
+                addExp(currentStudentData, EXP_REWARDS.speed_bonus);
+            }
+            
+            // 检查连击
+            if (!todayAnswered[currentStudentData]) todayAnswered[currentStudentData] = 0;
+            todayAnswered[currentStudentData]++;
+            
+            // 基础经验值奖励
+            addExp(currentStudentData, EXP_REWARDS.correct);
+            
+            // 检查正确率任务
+            const accuracy = rankings[currentStudentData].correct / rankings[currentStudentData].total * 100;
+            if (accuracy >= 70) {
+                updateDailyMissions(currentStudentData, 'accuracy70', accuracy);
+            }
+            
+            stat.r++;
+            updateStat();
+            updateAchievements(currentStudentData);
+            updateLeaderboard();
+            saveRankings();
+            saveAnswerHistory();
+            savePlayerData();
+            savePointsData();
+            
+            correctBtn.style.display = 'none';
+            wrongBtn.style.display = 'none';
+            currentStudent.style.display = 'none';
+            currentStudent.classList.remove('frame-basic','frame-gold','frame-neon','frame-galaxy');
+            pickedBadgesArea.style.display = 'none';
+            pickedBadgesList.innerHTML = '';
+        };
+
+        wrongBtn.onclick = () => {
+            if (!currentStudentData || !cur) return;
+            
+            stopTimer();
+            const timeUsed = (Date.now() - startTime) / 1000;
+            try { playTone(220, 140); } catch (e) {}
+            try { flashControl('bad'); } catch (e) {}
+            
+            answerHistory.push({
+                student: currentStudentData,
+                word: cur.en,
+                meaning: cur.cn,
+                correct: false,
+                timeUsed: timeUsed,
+                score: 0,
+                timestamp: new Date().toISOString(),
+                level: document.querySelector('.tab.active').dataset.tab
+            });
+            
+            if (!rankings[currentStudentData]) rankings[currentStudentData] = { score: 0, correct: 0, total: 0 };
+            rankings[currentStudentData].total++;
+            
+            // 新增：更新每日任务和经验值系统
+            if (!todayAnswered[currentStudentData]) todayAnswered[currentStudentData] = 0;
+            todayAnswered[currentStudentData]++;
+            
+            // 错误答案也给少量经验值鼓励参与
+            addExp(currentStudentData, EXP_REWARDS.wrong);
+            
+            updateLeaderboard();
+            updateActivityTop();
+            renderClassAccuracyCurve();
+            renderActivityHeatmap();
+            saveRankings();
+            saveAnswerHistory();
+            savePlayerData();
+            
+            correctBtn.style.display = 'none';
+            wrongBtn.style.display = 'none';
+            currentStudent.style.display = 'none';
+            currentStudent.classList.remove('frame-basic','frame-gold','frame-neon','frame-galaxy');
+            pickedBadgesArea.style.display = 'none';
+            pickedBadgesList.innerHTML = '';
+        };
+
+        function playTone(freq, ms) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.type = 'sine';
+                o.frequency.value = freq;
+                o.connect(g);
+                g.connect(ctx.destination);
+                g.gain.setValueAtTime(0.0001, ctx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.02);
+                o.start();
+                setTimeout(() => { try { g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.02); o.stop(); ctx.close(); } catch (e) {} }, ms || 120);
+            } catch (e) {}
+        }
+        function flashControl(kind) {
+            const el = document.querySelector('.competition-control');
+            if (!el) return;
+            const cls = kind === 'ok' ? 'pulse-ok' : 'pulse-bad';
+            el.classList.remove('pulse-ok','pulse-bad');
+            void el.offsetWidth;
+            el.classList.add(cls);
+            setTimeout(()=>{ try { el.classList.remove(cls); } catch (e) {} }, 250);
+        }
+
+        // 其他按钮事件
+        document.getElementById('saveLib').onclick = () => {
+            saveLib();
+            loadInfo.textContent = '词库已保存';
+        };
+
+        document.getElementById('clearLib').onclick = () => {
+            LIB = [];
+            count.textContent = 0;
+            saveLib();
+            loadInfo.textContent = '词库已清空';
+        };
+
+        document.getElementById('saveStudents').onclick = () => {
+            saveStudents();
+            loadInfo.textContent = '学生名单已保存';
+            populatePointsStudentSelect();
+        };
+
+        document.getElementById('clearStudents').onclick = () => {
+            STUDENTS = [];
+            studentCount.textContent = 0;
+            saveStudents();
+            loadInfo.textContent = '学生名单已清空';
+            refreshAchievementPanel();
+            populatePointsStudentSelect();
+        };
+
+        // 查询抽取状态：按新权重公式展示权重与预计等待时间
+        document.getElementById('viewPickStatus').onclick = () => {
+            const panel = document.getElementById('pickStatusPanel');
+            const list = document.getElementById('pickStatusList');
+            if (!Array.isArray(STUDENTS) || STUDENTS.length === 0) {
+                alert('请先导入学生名单');
+                return;
+            }
+            const now = Date.now();
+            const dataRaw = STUDENTS.map(name => {
+                const count = studentPickCount[name] || 0;
+                const last = studentLastPickTime[name] || 0;
+                if (!studentJoinTime[name]) studentJoinTime[name] = now;
+                const weight = getStudentWeight(name, now);
+                return { name, count, last, weight };
+            });
+            const totalWeight = dataRaw.reduce((s,x)=>s+x.weight,0) || 1;
+            const data = dataRaw
+                .map(it => {
+                    const prob = it.weight / totalWeight; // 单次抽到概率
+                    const expectedDraws = 1 / prob;        // 预计抽到所需次数
+                    const expectedSec = Math.round(expectedDraws * WEIGHT_CONF.avgCycleSec);
+                    return Object.assign(it, { prob, expectedDraws, expectedSec });
+                })
+                .sort((a,b)=>b.weight-a.weight);
+            // 可能新增了加入时间，持久化一次
+            savePickCounts();
+
+            function fmtSince(ms) {
+                if (ms == null) return '从未抽取';
+                const s = Math.floor(ms / 1000);
+                if (s < 60) return s + '秒前';
+                const m = Math.floor(s / 60);
+                if (m < 60) return m + '分钟前';
+                const h = Math.floor(m / 60);
+                if (h < 24) return h + '小时前';
+                const d = Math.floor(h / 24);
+                return d + '天前';
+            }
+
+            const maxW = Math.max(...data.map(d=>d.weight)) || 1;
+            list.innerHTML = data.map((it, idx) => `
+                <div class="card" style="padding:8px;border-radius:8px;margin:6px 0;background:#152040">
+                    <div class="row" style="justify-content:space-between">
+                        <span style="min-width:22px;color:var(--warn);font-weight:700">${idx + 1}</span>
+                        <span style="flex:1;margin:0 8px">${it.name}</span>
+                        <span class="hint">次数: ${it.count}</span>
+                        <span class="hint">上次: ${it.last ? fmtSince(now - it.last) : '从未'}</span>
+                    </div>
+                    <div style="margin-top:6px">
+                        <div class="hint">权重 ${it.weight.toFixed(2)} · 概率 ${(it.prob*100).toFixed(1)}% · 预计等待 ${it.expectedSec}s</div>
+                        <div style="background:#0f1629;border-radius:4px;height:6px;overflow:hidden;margin-top:4px">
+                            <div style="background:linear-gradient(90deg,var(--acc),#5a9eff);height:100%;width:${Math.round(it.weight/maxW*100)}%"></div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            panel.style.display = 'block';
+        };
+
+        // 抽到学生的徽章渲染函数与排序
+        let badgeSortMode = 'level';
+        function rarityOrder(r){ const order={legendary:4,epic:3,rare:2,uncommon:1,common:0}; return order[r] ?? -1; }
+        function renderPickedStudentBadges(studentName){
+            if (!studentName) return;
+            const badgeIds = studentBadges[studentName] || [];
+            pickedBadgeSummary.textContent = `已获得${badgeIds.length}枚徽章`;
+            // 渲染等级与积分
+            const level = getStudentLevel(studentName);
+            const points = getStudentBalance(studentName);
+            pickedStudentLevel.innerHTML = `<span style="color:${level.color};font-weight:600">${level.icon} ${level.name}</span>`;
+            pickedStudentPoints.innerHTML = `<span class="hint">积分：</span><b class="oktxt">${points}</b> 分`;
+            const items = badgeIds.map(id => ({ id, meta: BADGES[id], time: (studentBadgeTimes[studentName]||{})[id] || null }));
+            if (badgeSortMode === 'time') {
+                items.sort((a,b)=>((b.time||0)-(a.time||0)) || (rarityOrder(b.meta?.rarity)-rarityOrder(a.meta?.rarity)));
+            } else {
+                items.sort((a,b)=>{
+                    const rb = rarityOrder(b.meta?.rarity), ra = rarityOrder(a.meta?.rarity);
+                    if (rb !== ra) return rb - ra;
+                    return (a.meta?.name||'').localeCompare(b.meta?.name||'');
+                });
+            }
+            pickedBadgesList.innerHTML = items.map(({id, meta, time})=>{
+                const color = RARITY_COLORS[meta?.rarity] || '#2b3a63';
+                const timeStr = time ? new Date(time).toLocaleString() : '';
+                const desc = meta?.desc || '';
+                const icon = meta?.icon || '🏅';
+                const name = meta?.name || id;
+                const bg = meta?.rarity==='legendary' ? 'linear-gradient(135deg,rgba(243,156,18,0.15),rgba(243,156,18,0.05))'
+                    : meta?.rarity==='epic' ? 'linear-gradient(135deg,rgba(155,89,182,0.15),rgba(155,89,182,0.05))'
+                    : meta?.rarity==='rare' ? 'linear-gradient(135deg,rgba(52,152,219,0.12),rgba(52,152,219,0.04))'
+                    : meta?.rarity==='uncommon' ? 'linear-gradient(135deg,rgba(46,204,113,0.12),rgba(46,204,113,0.04))'
+                    : 'rgba(18,26,44,0.7)';
+                const shr = meta?.rarity==='legendary' ? 'rgba(243,156,18,0.25)'
+                    : meta?.rarity==='epic' ? 'rgba(155,89,182,0.25)'
+                    : meta?.rarity==='rare' ? 'rgba(52,152,219,0.25)'
+                    : meta?.rarity==='uncommon' ? 'rgba(46,204,113,0.25)'
+                    : 'rgba(149,165,166,0.25)';
+                return `<div class="badge-card" title="${desc}" style="border:2px solid ${color};border-radius:10px;padding:8px 10px;min-width:160px;background:${bg};display:flex;align-items:center;gap:8px;transition:transform .15s ease,box-shadow .15s ease" onmouseover="this.style.transform='scale(1.03)';this.style.boxShadow='0 8px 18px ${shr}'" onmouseout="this.style.transform='scale(1)';this.style.boxShadow='none'">
+                    <div class="badge-icon" style="font-size:20px">${icon}</div>
+                    <div class="badge-info" style="display:flex;flex-direction:column;gap:2px">
+                        <div class="badge-name" style="color:#eaf1ff;font-weight:700">${name}</div>
+                        <div class="badge-time" style="color:#cfe2ff;font-size:12px">${timeStr}</div>
+                    </div>
+                </div>`;
+            }).join('');
+            pickedBadgesArea.style.display = 'block';
+        }
+        badgeSortByTime.onclick = () => { badgeSortMode = 'time'; if (currentStudentData) renderPickedStudentBadges(currentStudentData); };
+        badgeSortByLevel.onclick = () => { badgeSortMode = 'level'; if (currentStudentData) renderPickedStudentBadges(currentStudentData); };
+
+        document.getElementById('resetStat').onclick = () => {
+            stat = { t: 0, r: 0 };
+            updateStat();
+        };
+
+        // —— 积分系统事件绑定 ——
+        document.getElementById('openRewards').onclick = () => {
+            const name = getSelectedPointsStudent();
+            if (!name) { alert('请先导入学生并进行抽取或选择学生'); return; }
+            // 初始化余额
+            if (pointsBalance[name] == null) pointsBalance[name] = 0;
+            openRewardsCenter(name);
+        };
+
+        document.getElementById('openAdminConfig').onclick = () => {
+            openAdminConfig();
+        };
+
+        document.getElementById('exportTransactions').onclick = () => {
+            exportTransactionsCSV();
+        };
+
+        document.getElementById('playGameLightning').onclick = () => {
+            const name = getSelectedPointsStudent();
+            if (!name) { alert('请先选择或抽取学生'); return; }
+            // 次数限制
+            const today = getTodayKey();
+            const usage = gamesDailyUsage[today]?.[name] || { lightning:0, match:0 };
+            if (usage.lightning >= games.lightning.dailyLimit) { alert('今日次数已用完'); return; }
+            playLightningGame(name);
+        };
+
+        document.getElementById('playGameMatch').onclick = () => {
+            const name = getSelectedPointsStudent();
+            if (!name) { alert('请先选择或抽取学生'); return; }
+            const today = getTodayKey();
+            const usage = gamesDailyUsage[today]?.[name] || { lightning:0, match:0 };
+            if (usage.match >= games.match.dailyLimit) { alert('今日次数已用完'); return; }
+            playMatchGame(name);
+        };
+
+        document.getElementById('exportRanking').onclick = () => {
+            const data = Object.entries(rankings).map(([name, data]) => [
+                name,
+                data.score,
+                data.correct,
+                data.total,
+                data.total ? (data.correct / data.total * 100).toFixed(1) + '%' : '0%'
+            ]);
+            const csv = '姓名,总分,正确数,总题数,正确率\n' + data.map(row => row.join(',')).join('\n');
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '拼写竞赛成绩.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        document.getElementById('exportAllData').onclick = () => {
+            const exportData = {
+                // 排行与答题
+                rankings,
+                answerHistory,
+                // 积分商城相关（跨设备同步）
+                pointsBalance,
+                transactions,
+                rewards,
+                settings,
+                gamesDailyUsage,
+                studentOwnedRewards,
+                // 成就相关（便于展示与统计保持一致）
+                studentBadges,
+                studentBadgeTimes,
+                studentLevels,
+                studentTitles,
+                exportTime: new Date().toISOString(),
+                version: '1.1'
+            };
+            const json = JSON.stringify(exportData, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '拼写竞赛完整数据.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        document.getElementById('importDataFile').onchange = () => {
+            const f = document.getElementById('importDataFile').files[0];
+            if (!f) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const importData = JSON.parse(e.target.result);
+                    // 合并排行榜
+                    if (importData.rankings && typeof importData.rankings === 'object') {
+                        Object.keys(importData.rankings).forEach(student => {
+                            const src = importData.rankings[student] || {};
+                            const dst = rankings[student] || { score: 0, correct: 0, total: 0 };
+                            rankings[student] = {
+                                score: (dst.score || 0) + (src.score || 0),
+                                correct: (dst.correct || 0) + (src.correct || 0),
+                                total: (dst.total || 0) + (src.total || 0)
+                            };
+                        });
+                    }
+                    if (importData.answerHistory && Array.isArray(importData.answerHistory)) {
+                        answerHistory.push(...importData.answerHistory);
+                    }
+                    // 覆盖/合并积分商城相关数据，确保购买结果与展示同步
+                    if (importData.pointsBalance && typeof importData.pointsBalance === 'object') {
+                        pointsBalance = importData.pointsBalance;
+                    }
+                    if (Array.isArray(importData.transactions)) {
+                        const map = new Map();
+                        [...transactions, ...importData.transactions].forEach(tx => {
+                            const key = tx.transaction_id || (tx.student + '|' + tx.created_at + '|' + tx.item_id + '|' + tx.type);
+                            map.set(key, tx);
+                        });
+                        transactions = Array.from(map.values()).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+                    }
+                    if (Array.isArray(importData.rewards)) rewards = importData.rewards;
+                    if (importData.settings && typeof importData.settings === 'object') settings = importData.settings;
+                    if (importData.gamesDailyUsage && typeof importData.gamesDailyUsage === 'object') gamesDailyUsage = importData.gamesDailyUsage;
+                    if (importData.studentOwnedRewards && typeof importData.studentOwnedRewards === 'object') {
+                        studentOwnedRewards = importData.studentOwnedRewards;
+                    }
+                    // 成就相关（可选）
+                    if (importData.studentBadges && typeof importData.studentBadges === 'object') studentBadges = importData.studentBadges;
+                    if (importData.studentBadgeTimes && typeof importData.studentBadgeTimes === 'object') studentBadgeTimes = importData.studentBadgeTimes;
+                    if (importData.studentLevels && typeof importData.studentLevels === 'object') studentLevels = importData.studentLevels;
+                    if (importData.studentTitles && typeof importData.studentTitles === 'object') studentTitles = importData.studentTitles;
+
+                    // 保存并刷新展示
+                    saveRankings();
+                    saveAnswerHistory();
+                    savePointsData();
+                    saveOwnedRewards();
+                    updateLeaderboard();
+                    renderPointsUI(document.getElementById('pointsStudentSelect').value || STUDENTS[0] || '');
+                    alert('数据导入成功！成绩、积分、交易与已购装饰已同步。');
+                } catch (err) {
+                    alert('数据格式错误：' + err.message);
+                }
+            };
+            reader.readAsText(f);
+        };
+
+        document.getElementById('clearRanking').onclick = () => {
+            if (confirm('确定要清空所有排行榜数据吗？')) {
+                rankings = {};
+                answerHistory = [];
+                updateLeaderboard();
+                saveRankings();
+                saveAnswerHistory();
+            }
+        };
+
+        // ==================== 听写成绩管理事件绑定 ====================
+        
+        // 听写成绩文件上传处理
+        document.getElementById('dictationFile').onchange = async () => {
+            const file = document.getElementById('dictationFile').files[0];
+            if (!file) return;
+
+            const statusEl = document.getElementById('dictationStatus');
+            const actionsEl = document.getElementById('dictationActions');
+            
+            statusEl.textContent = '正在处理文件...';
+            actionsEl.style.display = 'none';
+            updateDictationProgress(10, '读取文件...');
+
+            try {
+                // 确保XLSX库已加载
+                await ensureXLSX();
+                updateDictationProgress(30, '解析文件格式...');
+
+                let rawData;
+                if (file.name.toLowerCase().endsWith('.csv')) {
+                    // 处理CSV文件
+                    const text = await file.text();
+                    const lines = text.split('\n').filter(line => line.trim());
+                    rawData = lines.map(line => {
+                        // 简单的CSV解析，支持逗号和制表符分隔
+                        return line.split(/[,\t]/).map(cell => cell.trim().replace(/^["']|["']$/g, ''));
+                    });
+                } else {
+                    // 处理Excel文件
+                    const buffer = await file.arrayBuffer();
+                    const workbook = XLSX.read(new Uint8Array(buffer), { type: 'array' });
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    rawData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                }
+
+                updateDictationProgress(60, '验证文件格式...');
+
+                // 验证文件格式
+                const { nameCol, scoreCol } = validateDictationFile(rawData);
+                
+                updateDictationProgress(80, '处理成绩数据...');
+
+                // 处理数据
+                const processedData = processDictationData(rawData, nameCol, scoreCol);
+                
+                updateDictationProgress(100, '处理完成');
+                
+                // 保存待处理数据
+                pendingDictationData = processedData;
+                
+                // 更新状态
+                const successCount = processedData.results.length;
+                const errorCount = processedData.errors.length;
+                statusEl.textContent = `解析完成：${successCount} 条有效记录，${errorCount} 条错误`;
+                
+                if (successCount > 0) {
+                    actionsEl.style.display = 'flex';
+                }
+                
+                // 延迟隐藏进度条
+                setTimeout(() => updateDictationProgress(0), 1000);
+                
+                // 如果有错误，显示详细信息
+                if (errorCount > 0) {
+                    showNotification('error', `发现 ${errorCount} 条错误数据，请检查预览结果`);
+                } else {
+                    showNotification('success', `✅ 成功解析 ${successCount} 条记录`);
+                }
+
+            } catch (error) {
+                console.error('处理文件失败:', error);
+                statusEl.textContent = '处理失败：' + error.message;
+                updateDictationProgress(0);
+                showNotification('error', '❌ ' + error.message);
+            }
+        };
+
+        // 配置加分规则按钮
+        document.getElementById('configScoreRules').onclick = () => {
+            showScoreRulesConfig();
+        };
+
+        // 预览结果按钮
+        document.getElementById('previewResults').onclick = () => {
+            if (!pendingDictationData) {
+                alert('没有待预览的数据');
+                return;
+            }
+            showDictationPreview(pendingDictationData);
+        };
+
+        // 确认导入按钮
+        document.getElementById('confirmImport').onclick = () => {
+            if (!pendingDictationData) {
+                alert('没有待导入的数据');
+                return;
+            }
+            
+            if (confirm(`确定要导入 ${pendingDictationData.results.length} 条听写成绩记录吗？\n这将会更新学生的排行榜分数。`)) {
+                confirmDictationImport();
+            }
+        };
+
+        // 撤销导入按钮
+        document.getElementById('undoImport').onclick = () => {
+            undoDictationImport();
+        };
+
+        document.getElementById('resetPicks').onclick = () => {
+            wordPickCount = {};
+            studentPickCount = {};
+            studentLastPickTime = {}; // 重置时间记录
+            savePickCounts();
+            
+            // 重新验证所有学生的徽章
+            revalidateAllBadges();
+            updateLeaderboard();
+            updateActivityTop();
+            renderClassAccuracyCurve();
+            renderActivityHeatmap();
+            refreshAchievementPanel();
+            
+            alert('抽取记录已重置，徽章已重新验证！');
+        };
+
+        // 标签页切换
+        tabs.forEach(tab => {
+            tab.onclick = () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                const tabId = tab.dataset.tab;
+                document.querySelectorAll('.panel').forEach(panel => {
+                    panel.style.display = 'none';
+                });
+                document.getElementById(tabId).style.display = 'block';
+            };
+        });
+
+        // 提示单词函数
+        function hintWord(word, n) {
+            return word.substring(0, n) + word.substring(n).replace(/[A-Za-z]/g, '_');
+        }
+
+        // 三个级别的功能
+        document.getElementById('start1').onclick = () => {
+            if (!LIB.length) { alert('请先上传词库'); return; }
+            cur = LIB[rand(LIB)];
+            document.getElementById('big1').textContent = hintWord(cur.en, Number(document.getElementById('hintN').value) || 2);
+        };
+
+        document.getElementById('next1').onclick = () => {
+            if (!LIB.length) { alert('请先上传词库'); return; }
+            cur = LIB[rand(LIB)];
+            document.getElementById('big1').textContent = hintWord(cur.en, Number(document.getElementById('hintN').value) || 2);
+        };
+
+        document.getElementById('start2').onclick = () => {
+            if (!LIB.length) { alert('请先上传词库'); return; }
+            cur = LIB[rand(LIB)];
+            document.getElementById('cn2').textContent = cur.cn || '(无释义)';
+            document.getElementById('input2').value = '';
+            document.getElementById('result2').textContent = '';
+        };
+
+        document.getElementById('check2').onclick = () => {
+            if (!cur) return;
+            const input = document.getElementById('input2').value.trim().toLowerCase();
+            const correct = input === cur.en.toLowerCase();
+            document.getElementById('result2').textContent = correct ? '✓ 正确！' : '✗ 错误，正确答案：' + cur.en;
+            document.getElementById('result2').className = correct ? 'oktxt' : 'badtxt';
+        };
+
+        document.getElementById('start3').onclick = () => {
+            if (!LIB.length) { alert('请先上传词库'); return; }
+            cur = LIB[rand(LIB)];
+            document.getElementById('mask3').textContent = cur.en.replace(/[A-Za-z]/g, '_');
+            document.getElementById('input3').value = '';
+            document.getElementById('result3').textContent = '';
+        };
+
+        document.getElementById('play3').onclick = () => {
+            if (!cur) return;
+            const utterance = new SpeechSynthesisUtterance(cur.en);
+            utterance.lang = 'en-US';
+            speechSynthesis.speak(utterance);
+        };
+
+        document.getElementById('check3').onclick = () => {
+            if (!cur) return;
+            const input = document.getElementById('input3').value.trim().toLowerCase();
+            const correct = input === cur.en.toLowerCase();
+            document.getElementById('result3').textContent = correct ? '✓ 正确！' : '✗ 错误，正确答案：' + cur.en;
+            document.getElementById('result3').className = correct ? 'oktxt' : 'badtxt';
+        };
+
+        // 成就系统 UI 功能
+        document.getElementById('studentSelect').onchange = (e) => {
+            const studentName = e.target.value;
+            if (studentName) {
+                showStudentAchievements(studentName);
+            } else {
+                document.getElementById('achievementDetails').style.display = 'none';
+                document.getElementById('allAchievements').style.display = 'none';
+            }
+        };
+
+        document.getElementById('viewAllAchievements').onclick = () => {
+            showAllAchievements();
+        };
+
+        function showStudentAchievements(studentName) {
+            document.getElementById('achievementDetails').style.display = 'block';
+            document.getElementById('allAchievements').style.display = 'none';
+            
+            const studentData = rankings[studentName] || { score: 0, correct: 0, total: 0 };
+            const level = getStudentLevel(studentName);
+            const badges = studentBadges[studentName] || [];
+            const titles = studentTitles[studentName] || [];
+            
+            // 显示徽章
+            const badgesList = document.getElementById('badgesList');
+            badgesList.innerHTML = Object.entries(BADGES).map(([badgeId, badge]) => {
+                const earned = badges.includes(badgeId);
+                return `<div class="badge-item ${earned ? 'earned' : ''}">
+                    <div class="badge-icon">${badge.icon}</div>
+                    <div class="badge-name">${badge.name}</div>
+                    <div class="badge-desc">${badge.desc}</div>
+                </div>`;
+            }).join('');
+            
+            // 显示等级
+            const levelInfo = document.getElementById('levelInfo');
+            const nextLevel = LEVELS.find(l => l.minScore > studentData.score);
+            const progress = nextLevel ? 
+                ((studentData.score - level.minScore) / (nextLevel.minScore - level.minScore)) * 100 : 100;
+            
+            levelInfo.innerHTML = `
+                <div class="level-current" style="color:${level.color}">${level.icon} ${level.name}</div>
+                <div>当前分数：${studentData.score}</div>
+                ${nextLevel ? `
+                    <div class="level-progress">
+                        <div class="level-progress-bar" style="width:${progress}%"></div>
+                    </div>
+                    <div>距离 ${nextLevel.name} 还需：${nextLevel.minScore - studentData.score} 分</div>
+                ` : '<div>已达到最高等级！</div>'}
+            `;
+            
+            // 显示称号
+            const titlesList = document.getElementById('titlesList');
+            titlesList.innerHTML = Object.entries(TITLES).map(([titleId, title]) => {
+                const earned = titles.includes(titleId);
+                return `<div class="title-item ${earned ? 'earned' : ''}">
+                    <div class="title-icon">${title.icon}</div>
+                    <div class="title-name">${title.name}</div>
+                    <div class="title-desc">${title.desc}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function showAllAchievements() {
+            document.getElementById('achievementDetails').style.display = 'none';
+            document.getElementById('allAchievements').style.display = 'block';
+            
+            // 显示所有徽章
+            const allBadgesList = document.getElementById('allBadgesList');
+            allBadgesList.innerHTML = Object.entries(BADGES).map(([badgeId, badge]) => {
+                 return `<div class="badge-item">
+                     <div class="badge-icon">${badge.icon}</div>
+                     <div class="badge-name">${badge.name}</div>
+                     <div class="badge-desc">${badge.desc}</div>
+                 </div>`;
+             }).join('');
+             
+             // 显示所有等级
+             const allLevelsList = document.getElementById('allLevelsList');
+             allLevelsList.innerHTML = LEVELS.map(level => {
+                 return `<div class="level-item">
+                     <div class="level-icon" style="color:${level.color}">${level.icon}</div>
+                     <div class="level-name">${level.name}</div>
+                     <div class="level-desc">需要 ${level.minScore} 分</div>
+                 </div>`;
+             }).join('');
+             
+             // 显示所有称号
+             const allTitlesList = document.getElementById('allTitlesList');
+             allTitlesList.innerHTML = Object.entries(TITLES).map(([titleId, title]) => {
+                 return `<div class="title-item">
+                     <div class="title-icon">${title.icon}</div>
+                     <div class="title-name">${title.name}</div>
+                     <div class="title-desc">${title.desc}</div>
+                 </div>`;
+             }).join('');
+         }
+
+         // 排行榜和成就系统标签页切换
+         const leaderboardTabs = document.querySelectorAll('.leaderboard-panel .tab');
+         leaderboardTabs.forEach(tab => {
+             tab.onclick = () => {
+                 leaderboardTabs.forEach(t => t.classList.remove('active'));
+                 tab.classList.add('active');
+                 
+                 const tabName = tab.dataset.tab;
+                 document.getElementById('ranking').style.display = tabName === 'ranking' ? 'block' : 'none';
+                 document.getElementById('achievements').style.display = tabName === 'achievements' ? 'block' : 'none';
+                 document.getElementById('activity').style.display = tabName === 'activity' ? 'block' : 'none';
+                 if (tabName === 'activity') { updateActivityTop(); renderClassAccuracyCurve(); renderActivityHeatmap(); }
+             };
+         });
+
+         // 初始化
+        loadStat();
+        loadLib();
+        loadStudents();
+        loadRankings();
+        loadAnswerHistory();
+        loadPickCounts();
+        loadAchievements();
+        loadPlayerData();
+        loadDailyMissions();
+        loadDictationData(); // 加载听写成绩数据
+        loadOwnedRewards();
+        loadPointsData();
+        initDailyMissions();
+        updateExpDisplay();
+        updateMissionsDisplay();
+        populatePointsStudentSelect();
+        renderPointsUI(STUDENTS[0]||'');
+        refreshAchievementPanel();
+        updateActivityTop();
+        renderClassAccuracyCurve();
+        renderActivityHeatmap();
+        (function(){ const lotteryEnable = document.getElementById('lotteryEnable'); if (lotteryEnable) { lotteryEnable.onchange = ()=>{ if (lotteryEnable.checked) startLottery(); else stopLottery(); }; } })();
+     </script>
+ </body>
+ </html>
